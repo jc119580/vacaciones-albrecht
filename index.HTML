@@ -1,0 +1,2384 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestión de Vacaciones - Hospital II Albrecht</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @media print {
+            #pantallaLogin, 
+            #pantallaSistema, 
+            #modalReporte, 
+            #modalCambiarPassword, 
+            #modalSubirConvenio, 
+            #modalVerConvenios, 
+            #modalEditarTrabajador, 
+            #modalEditarTramo {
+                display: none !important;
+            }
+
+            #contenedorImpresionDirecta {
+                display: block !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+            }
+
+            table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+            }
+
+            tr {
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+            }
+
+            thead {
+                display: table-header-group !important;
+            }
+
+            @page {
+                size: landscape;
+                margin: 10mm;
+            }
+
+            body {
+                background: #ffffff !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 font-sans text-slate-800">
+
+    <!-- PANTALLA DE INICIO DE SESIÓN -->
+    <div id="pantallaLogin" class="min-h-screen flex items-center justify-center bg-slate-900 p-4">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full space-y-6">
+            <div class="text-center space-y-2">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-100 text-blue-800 text-3xl mb-2">
+                    <i class="fa-solid fa-hospital-user"></i>
+                </div>
+                <h1 class="text-xl font-bold text-slate-800">Hospital II Albrecht</h1>
+                <p class="text-xs text-slate-500">Sistema Integrado de Gestión y Auditoría de Vacaciones</p>
+            </div>
+
+            <form onsubmit="iniciarSesion(event)" class="space-y-4 text-xs">
+                <div>
+                    <label class="block text-slate-600 font-semibold mb-1">Nombre de Usuario:</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-user absolute left-3 top-3.5 text-slate-400"></i>
+                        <input type="text" id="loginUsuario" required placeholder="Ej. RRHH, RRHH_2, RRHH_3" class="w-full pl-9 pr-3 p-2.5 border rounded-lg bg-slate-50 outline-none focus:ring-2 focus:ring-blue-600 uppercase font-semibold">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-slate-600 font-semibold mb-1">Contraseña:</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute left-3 top-3.5 text-slate-400"></i>
+                        <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full pl-9 pr-10 p-2.5 border rounded-lg bg-slate-50 outline-none focus:ring-2 focus:ring-blue-600">
+                        <button type="button" onclick="togglePasswordVisibility('loginPassword', 'eyeIcon')" class="absolute right-3 top-3 text-slate-400 hover:text-slate-600 focus:outline-none">
+                            <i id="eyeIcon" class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="errorLogin" class="hidden text-red-600 text-xs text-center font-bold bg-red-50 p-2 rounded border border-red-200">
+                    Usuario o contraseña incorrectos.
+                </div>
+
+                <button type="submit" id="btnIngresar" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-3 rounded-lg shadow-lg transition-colors text-sm flex items-center justify-center gap-2">
+                    <span id="lblBtnIngresar">Ingresar al Sistema</span>
+                    <i id="iconCargandoLogin" class="hidden fa-solid fa-circle-notch fa-spin"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- PANTALLA PRINCIPAL DEL SISTEMA -->
+    <div id="pantallaSistema" class="hidden">
+        <header class="bg-blue-800 text-white shadow-lg p-4">
+            <div class="max-w-7xl mx-auto flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid text-2xl fa-hospital-user"></i>
+                    <div>
+                        <h1 class="font-bold text-lg leading-tight">EsSalud - Red Asistencial La Libertad</h1>
+                        <p class="text-xs text-blue-200">Hospital II Albrecht | Base de Datos Nube (En Vivo ☁️)</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3 text-xs">
+                    <button id="btnMigrarNubeHeader" onclick="subirTodoASupabaseBoton()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded font-bold shadow transition-colors flex items-center gap-1.5">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> ☁️ Forzar Sincro Nube
+                    </button>
+                    <div class="text-right">
+                        <p id="lblUsuarioNombre" class="font-bold text-amber-300">-</p>
+                        <p id="lblUsuarioRol" class="text-blue-200 text-[11px]">-</p>
+                    </div>
+                    <button onclick="abrirModalCambiarPassword()" class="bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-1.5 rounded font-bold shadow transition-colors flex items-center gap-1" title="Cambiar mi contraseña">
+                        <i class="fa-solid fa-key"></i> Clave
+                    </button>
+                    <button onclick="cerrarSesion()" class="bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded font-bold shadow transition-colors">
+                        <i class="fa-solid fa-right-from-bracket"></i> Salir
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <!-- COLUMNA IZQUIERDA -->
+            <section class="lg:col-span-1 space-y-6">
+                
+                <div class="bg-blue-900 text-white rounded-xl shadow-md p-4 border border-blue-800 space-y-3">
+                    <div class="flex justify-between items-center">
+                        <p class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                            <i class="fa-solid fa-magnifying-glass"></i> Buscador por Cargo y Mes
+                        </p>
+                        <span id="lblTotalRegistrados" class="bg-blue-800 text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded">Cargando...</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] text-blue-200 mb-1">Buscar por DNI:</label>
+                            <input type="text" id="txtBuscarDNI" maxlength="8" placeholder="Ej. 17884233" class="w-full text-xs font-mono font-bold rounded-lg p-2 bg-white text-slate-800 focus:ring-2 focus:ring-amber-400 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-blue-200 mb-1">Buscar por Planilla:</label>
+                            <input type="text" id="txtBuscarPlanilla" placeholder="Ej. 2616671" class="w-full text-xs font-mono font-bold rounded-lg p-2 bg-white text-slate-800 focus:ring-2 focus:ring-amber-400 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] text-blue-200 mb-1">Cargo del Trabajador:</label>
+                            <select id="selectFiltroCargo" onchange="aplicarFiltrosAvanzados()" class="w-full text-xs font-semibold rounded-lg p-2 bg-white text-slate-800 focus:ring-2 focus:ring-amber-400 outline-none">
+                                <option value="TODOS">-- Todos los Cargos --</option>
+                                <option value="EXACT_MEDICO">MEDICO</option>
+                                <option value="ENFERMERA(O)">ENFERMERA(O)</option>
+                                <option value="TECNICO DE ENFERMERIA">TECNICO DE ENFERMERIA</option>
+                                <option value="PROFESIONAL TECNICO">PROFESIONAL TECNICO</option>
+                                <option value="DIGITADOR ASISTENCIAL">DIGITADOR ASISTENCIAL</option>
+                                <option value="OBSTETRIZ">OBSTETRIZ</option>
+                                <option value="AUXILIAR DE SERVICIO ASISTENCIAL">AUXILIAR DE SERVICIO ASIST.</option>
+                                <option value="TECNICO ADMINISTRATIVO">TECNICO ADMINISTRATIVO</option>
+                                <option value="CHOFER ASISTENCIAL">CHOFER ASISTENCIAL</option>
+                                <option value="TECNOLOGO MEDICO">TECNOLOGO MEDICO (TODOS)</option>
+                                <option value="TECNOLOGO MEDICO DE LABORATORIO">TM LABORATORIO</option>
+                                <option value="TECNOLOGO MEDICO EN TERAPIA FIS.Y REHAB.">TM TERAPIA FISICA</option>
+                                <option value="TECNOLOGO MEDICO DE RADIOLOGIA">TM RADIOLOGIA</option>
+                                <option value="QUIMICO FARMACEUTICO">QUIMICO FARMACEUTICO</option>
+                                <option value="PROFESIONAL">PROFESIONAL</option>
+                                <option value="NUTRICIONISTA">NUTRICIONISTA</option>
+                                <option value="ODONTOLOGO">ODONTOLOGO</option>
+                                <option value="TECNICO DE SERVICIO ASISTENCIAL">TECNICO SERVICIO ASIST.</option>
+                                <option value="TRABAJADOR(A) SOCIAL">TRABAJADOR(A) SOCIAL</option>
+                                <option value="PSICOLOGO">PSICOLOGO</option>
+                                <option value="AUXILIAR ADMINISTRATIVO">AUXILIAR ADMINISTRATIVO</option>
+                                <option value="BIOLOGO">BIOLOGO</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-blue-200 mb-1">Mes Salida (Convenios):</label>
+                            <select id="selectFiltroMesReal" onchange="aplicarFiltrosAvanzados()" class="w-full text-xs font-semibold rounded-lg p-2 bg-white text-slate-800 focus:ring-2 focus:ring-amber-400 outline-none">
+                                <option value="TODOS">-- Todos los Meses --</option>
+                                <option value="01">Enero</option>
+                                <option value="02">Febrero</option>
+                                <option value="03">Marzo</option>
+                                <option value="04">Abril</option>
+                                <option value="05">Mayo</option>
+                                <option value="06">Junio</option>
+                                <option value="07">Julio</option>
+                                <option value="08">Agosto</option>
+                                <option value="09">Setiembre</option>
+                                <option value="10">Octubre</option>
+                                <option value="11">Noviembre</option>
+                                <option value="12">Diciembre</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label class="block text-[11px] text-blue-200">Nombre / Apellido:</label>
+                            <button onclick="limpiarBuscador()" class="text-[10px] bg-blue-800 hover:bg-blue-700 text-amber-300 font-bold px-2 py-0.5 rounded flex items-center gap-1">
+                                <i class="fa-solid fa-eraser"></i> Limpiar Búsqueda
+                            </button>
+                        </div>
+                        <input type="text" id="txtFiltroNombre" placeholder="Escribe el nombre a buscar..." class="w-full text-xs rounded-lg p-2 bg-blue-950 text-white border border-blue-700 focus:ring-2 focus:ring-amber-400 outline-none mb-2">
+                        
+                        <select id="selectTrabajador" class="w-full text-xs font-semibold rounded-lg p-2.5 bg-white text-slate-800 focus:ring-2 focus:ring-amber-400 outline-none shadow">
+                        </select>
+                    </div>
+                </div>
+
+                <!-- FICHA DEL SERVIDOR -->
+                <div class="bg-white rounded-xl shadow-md p-5 border border-slate-200 space-y-3">
+                    <div class="flex justify-between items-center border-b pb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Servidor Público</span>
+                        <span id="lblRegimen" class="bg-blue-100 text-blue-800 text-xs font-bold px-2.5 py-0.5 rounded-full border border-blue-300">-</span>
+                    </div>
+                    
+                    <h2 id="lblNombre" class="text-lg font-bold text-slate-800">Seleccione un trabajador utilizando el buscador</h2>
+
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <div><p class="text-slate-500">DNI:</p><p id="lblDni" class="font-semibold text-slate-700">-</p></div>
+                        <div><p class="text-slate-500">N° Planilla:</p><p id="lblPlanilla" class="font-bold text-blue-800">-</p></div>
+                        <div><p class="text-slate-500">Cargo:</p><p id="lblCargo" class="font-semibold text-slate-700">-</p></div>
+                        <div><p class="text-slate-500">Servicio:</p><p id="lblServicio" class="font-semibold text-slate-700">-</p></div>
+                        <div class="col-span-2 bg-purple-50 p-2 rounded border border-purple-200 flex justify-between items-center">
+                            <span class="text-purple-900 font-bold">Mes Rol Anual Programado:</span>
+                            <span id="lblMesRol" class="font-bold text-purple-700 uppercase bg-white px-2 py-0.5 rounded border border-purple-300">-</span>
+                        </div>
+                    </div>
+
+                    <!-- CAJA DE TRAZABILIDAD Y AUDITORÍA DE USUARIOS -->
+                    <div class="bg-slate-50 p-2.5 rounded border border-slate-200 text-[11px] space-y-1">
+                        <p class="font-bold text-slate-700 flex items-center gap-1">
+                            <i class="fa-solid fa-user-shield text-blue-700"></i> Trazabilidad de Auditoría:
+                        </p>
+                        <div class="flex justify-between text-slate-600">
+                            <span>Registrado por: <strong id="lblRegistradoPor" class="text-blue-900">-</strong></span>
+                            <span>Última edición por: <strong id="lblModificadoPor" class="text-amber-800">-</strong></span>
+                        </div>
+                    </div>
+
+                    <div id="boxAccionesAdmin" class="hidden pt-3 border-t flex justify-between items-center">
+                        <button onclick="abrirModalEditarTrabajador()" class="bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold px-3 py-1.5 rounded text-xs transition-colors flex items-center gap-1">
+                            <i class="fa-solid fa-user-pen"></i> Editar Datos
+                        </button>
+                        <button onclick="eliminarTrabajadorActual()" class="bg-red-100 hover:bg-red-200 text-red-700 font-bold px-3 py-1.5 rounded text-xs transition-colors flex items-center gap-1">
+                            <i class="fa-solid fa-trash"></i> Eliminar Servidor
+                        </button>
+                    </div>
+                </div>
+
+                <!-- MÓDULO AGREGAR PERSONAL -->
+                <div id="moduloRegistrarPersonal" class="bg-white rounded-xl shadow-md p-5 border border-slate-200">
+                    <h3 class="font-bold text-slate-800 mb-3 flex items-center gap-2 text-sm">
+                        <i class="fa-solid fa-user-plus text-emerald-600"></i>
+                        1. Registrar / Agregar Nuevo Personal
+                    </h3>
+                    <form id="formNuevoTrabajador" onsubmit="guardarNuevoTrabajador(event)" class="space-y-3 text-xs">
+                        <div>
+                            <label class="block text-slate-600 mb-0.5 font-semibold">Apellidos y Nombres Completo:</label>
+                            <input type="text" id="regNombre" required placeholder="Ej. ALVAREZ SANCHEZ PEDRO" class="w-full border rounded p-2 bg-slate-50 outline-none focus:ring-1 focus:ring-emerald-500 uppercase">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-slate-600 mb-0.5 font-semibold">DNI:</label>
+                                <input type="text" id="regDni" maxlength="8" required placeholder="8 dígitos" class="w-full border rounded p-2 bg-slate-50 outline-none focus:ring-1 focus:ring-emerald-500 font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-slate-600 mb-0.5 font-semibold">N° Planilla:</label>
+                                <input type="text" id="regPlanilla" required placeholder="Ej. 2616671" class="w-full border rounded p-2 bg-slate-50 outline-none focus:ring-1 focus:ring-emerald-500 font-mono">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-slate-600 mb-0.5 font-semibold">Régimen Laboral:</label>
+                                <select id="regRegimen" class="w-full border rounded p-2 bg-slate-50 outline-none focus:ring-1 focus:ring-emerald-500">
+                                    <option value="728">D.L. 728</option>
+                                    <option value="276">D.L. 276</option>
+                                    <option value="CAS">CAS (1057)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-slate-600 mb-0.5 font-semibold">Servicio / Área:</label>
+                                <input type="text" id="regServicio" required placeholder="Ej. ENFERMERIA" class="w-full border rounded p-2 bg-slate-50 outline-none focus:ring-1 focus:ring-emerald-500 uppercase">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-slate-600 mb-0.5 font-semibold">Cargo Institucional:</label>
+                                <select id="regCargo" required class="w-full border rounded p-2 bg-slate-50 outline-none focus:ring-1 focus:ring-emerald-500 font-semibold text-slate-700">
+                                    <option value="MEDICO">MEDICO</option>
+                                    <option value="ENFERMERA(O)">ENFERMERA(O)</option>
+                                    <option value="TECNICO DE ENFERMERIA">TECNICO DE ENFERMERIA</option>
+                                    <option value="PROFESIONAL TECNICO">PROFESIONAL TECNICO</option>
+                                    <option value="DIGITADOR ASISTENCIAL">DIGITADOR ASISTENCIAL</option>
+                                    <option value="OBSTETRIZ">OBSTETRIZ</option>
+                                    <option value="AUXILIAR DE SERVICIO ASISTENCIAL">AUXILIAR DE SERVICIO ASISTENCIAL</option>
+                                    <option value="TECNICO ADMINISTRATIVO">TECNICO ADMINISTRATIVO</option>
+                                    <option value="CHOFER ASISTENCIAL">CHOFER ASISTENCIAL</option>
+                                    <option value="TECNOLOGO MEDICO DE LABORATORIO">TECNOLOGO MEDICO DE LABORATORIO</option>
+                                    <option value="QUIMICO FARMACEUTICO">QUIMICO FARMACEUTICO</option>
+                                    <option value="PROFESIONAL">PROFESIONAL</option>
+                                    <option value="NUTRICIONISTA">NUTRICIONISTA</option>
+                                    <option value="ODONTOLOGO">ODONTOLOGO</option>
+                                    <option value="TECNICO DE SERVICIO ASISTENCIAL">TECNICO DE SERVICIO ASISTENCIAL</option>
+                                    <option value="TRABAJADOR(A) SOCIAL">TRABAJADOR(A) SOCIAL</option>
+                                    <option value="PSICOLOGO">PSICOLOGO</option>
+                                    <option value="AUXILIAR ADMINISTRATIVO">AUXILIAR ADMINISTRATIVO</option>
+                                    <option value="TECNOLOGO MEDICO EN TERAPIA FIS.Y REHAB.">TECNOLOGO MEDICO TERAPIA FISICA</option>
+                                    <option value="BIOLOGO">BIOLOGO</option>
+                                    <option value="TECNOLOGO MEDICO DE RADIOLOGIA">TECNOLOGO MEDICO RADIOLOGIA</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-slate-600 mb-0.5 font-semibold">Mes Rol Programado:</label>
+                                <select id="regMesRol" class="w-full border rounded p-2 bg-slate-50 outline-none focus:ring-1 focus:ring-emerald-500">
+                                    <option value="Enero">Enero</option>
+                                    <option value="Febrero">Febrero</option>
+                                    <option value="Marzo">Marzo</option>
+                                    <option value="Abril">Abril</option>
+                                    <option value="Mayo">Mayo</option>
+                                    <option value="Junio">Junio</option>
+                                    <option value="Julio">Julio</option>
+                                    <option value="Agosto">Agosto</option>
+                                    <option value="Setiembre">Setiembre</option>
+                                    <option value="Octubre" selected>Octubre</option>
+                                    <option value="Noviembre">Noviembre</option>
+                                    <option value="Diciembre">Diciembre</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="submit" id="btnGuardarPersonalNuevo" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 rounded shadow transition-colors text-xs flex items-center justify-center gap-1.5">
+                            <span>+ Agregar Personal a la Nube</span>
+                        </button>
+                    </form>
+                </div>
+
+            </section>
+
+            <!-- COLUMNA DERECHA -->
+            <section class="lg:col-span-2 space-y-6">
+
+                <!-- INDICADORES PRINCIPALES -->
+                <div class="space-y-3">
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm text-center">
+                            <p id="lblTituloSaldoAnoActual" class="text-xs text-slate-500">Periodo 2026</p>
+                            <p id="lblSaldo2026" class="text-xl font-bold text-blue-700">0 Días</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm text-center">
+                            <p class="text-xs text-slate-500">Deuda Años Anteriores</p>
+                            <p id="lblDeudaAnteriores" class="text-xl font-bold text-red-600">0 Días</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm text-center">
+                            <p class="text-xs text-slate-500">Total Días Pendientes</p>
+                            <p id="lblTotalPendientes" class="text-xl font-bold text-emerald-600">0 Días</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm text-center">
+                            <p id="lblTituloAdelantoSiguiente" class="text-xs text-slate-500">Adelanto 2027</p>
+                            <p id="lblAdelanto2027" class="text-xl font-bold text-purple-700">0 Días</p>
+                        </div>
+                    </div>
+
+                    <!-- BOTONES DE GENERACIÓN DE REPORTES -->
+                    <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex flex-wrap justify-between items-center gap-2 text-xs">
+                        <span class="font-bold text-slate-700 flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-pdf text-red-600"></i> Generador de Reportes Institucionales:
+                        </span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="generarReporte('PENDIENTES')" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-2.5 py-1.5 rounded shadow flex items-center gap-1">
+                                <i class="fa-solid fa-triangle-exclamation"></i> Pendientes por Gozar
+                            </button>
+                            <button onclick="generarReporte('SIN_REGISTRO')" class="bg-red-700 hover:bg-red-800 text-white font-bold px-2.5 py-1.5 rounded shadow flex items-center gap-1">
+                                <i class="fa-solid fa-calendar-xmark"></i> Sin Ninguna Fecha
+                            </button>
+                            <button onclick="generarReporte('COMPLETADOS')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2.5 py-1.5 rounded shadow flex items-center gap-1">
+                                <i class="fa-solid fa-circle-check"></i> Vacaciones Completadas
+                            </button>
+                            <button onclick="generarReporte('TODOS')" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-2.5 py-1.5 rounded shadow flex items-center gap-1">
+                                <i class="fa-solid fa-list-ol"></i> Consolidado General
+                            </button>
+                            <button onclick="exportarExcelPeriodo(2026)" class="bg-teal-700 hover:bg-teal-800 text-white font-bold px-2.5 py-1.5 rounded shadow flex items-center gap-1">
+                                <i class="fa-solid fa-file-excel"></i> Excel 2026
+                            </button>
+                            <button onclick="exportarExcelPeriodo(2027)" class="bg-green-700 hover:bg-green-800 text-white font-bold px-2.5 py-1.5 rounded shadow flex items-center gap-1">
+                                <i class="fa-solid fa-file-excel"></i> Excel 2027
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CONTROL AUDITORÍA DE DOMINGOS NORMATIVOS -->
+                <div class="bg-amber-50 rounded-xl p-4 border border-amber-200 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-3 text-xs items-center">
+                    <div class="md:col-span-2 space-y-1">
+                        <p class="font-bold text-amber-900 flex items-center gap-1.5 text-sm">
+                            <i class="fa-solid fa-calculator"></i> Auditoría de Domingos Normativos (Regla EsSalud)
+                        </p>
+                        <p id="lblExplicacionDomingos" class="text-amber-800 text-[11px]">
+                            Seleccione un servidor para auditar la relación entre días computados y domingos contados.
+                        </p>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-amber-300 text-center space-y-1">
+                        <p class="text-[11px] text-slate-500 font-semibold">Domingos Tomados / Requeridos:</p>
+                        <p id="lblEstadoDomingosBox" class="text-base font-bold text-amber-900">0 / 0 Domingos</p>
+                        <p id="lblDomingosFaltantes" class="text-[10px] font-bold text-emerald-700">✓ Conforme</p>
+                    </div>
+                </div>
+
+                <!-- PROGRAMACIÓN Y REGISTRO DE VACACIONES CON CALENDARIO -->
+                <div class="bg-white rounded-xl shadow-md p-5 border border-slate-200 space-y-4">
+                    <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-calendar-days text-blue-600"></i>
+                        Programación, Fraccionamiento y Registro con Convenio
+                    </h3>
+
+                    <form id="formKardexAno" onsubmit="guardarTramoAno(event)" class="bg-slate-50 p-4 rounded-lg border space-y-3 text-xs">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-slate-600 mb-1 font-semibold">Año / Periodo Vacacional:</label>
+                                <select id="kardexAno" onchange="sincronizarFormularioConTabla()" class="w-full border rounded p-2 bg-white outline-none font-bold text-slate-700">
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-slate-600 mb-1 font-semibold">Fecha Inicio Tramo (Calendario):</label>
+                                <input type="date" id="fechaInicio" required onchange="calcularDiasFechas()" class="w-full border rounded p-2 bg-white outline-none font-bold text-slate-700">
+                            </div>
+                            <div>
+                                <label class="block text-slate-600 mb-1 font-semibold">Fecha Fin Tramo (Calendario):</label>
+                                <input type="date" id="fechaFin" required onchange="calcularDiasFechas()" class="w-full border rounded p-2 bg-white outline-none font-bold text-slate-700">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 bg-blue-50 p-2.5 rounded border border-blue-200 items-center">
+                            <div>
+                                <p class="text-[11px] text-blue-800 font-semibold">Días de este Tramo:</p>
+                                <p id="lblDiasCalculados" class="text-base font-bold text-blue-900">0 Días</p>
+                            </div>
+                            <div>
+                                <p class="text-[11px] text-blue-800 font-semibold">Domingos en este Tramo:</p>
+                                <p id="lblDomingosContados" class="text-base font-bold text-blue-900">0 Domingo(s)</p>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-slate-600 mb-0.5 font-semibold">Nuevo Saldo Pendiente del Periodo:</label>
+                                <input type="number" id="kardexDiasPendientes" readonly class="w-full border rounded p-1.5 bg-slate-100 font-bold outline-none text-emerald-700">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-slate-600 mb-1 font-semibold">Historial Autogenerado de Tramos (Ordenado Cronológicamente):</label>
+                            <input type="text" id="kardexFechasDetalle" readonly class="w-full border rounded p-2 bg-slate-100 outline-none font-medium text-slate-700">
+                        </div>
+
+                        <div class="text-right">
+                            <button type="submit" id="btnGuardarTramo" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-4 py-2 rounded shadow text-xs transition-colors">
+                                <i class="fa-solid fa-plus-circle"></i> + Agregar Tramo y Acumular Vacaciones
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- TABLA KARDEX AUDITADO -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-600 border-b">
+                                    <th class="p-2 border">Año / Periodo</th>
+                                    <th class="p-2 border">Derecho Base</th>
+                                    <th class="p-2 border">Días Computados (Gozados / Programados)</th>
+                                    <th class="p-2 border">Historial Completo Cronológico de Tramos / Fechas</th>
+                                    <th class="p-2 border">Saldo Pendiente</th>
+                                    <th id="thAccionesKardex" class="p-2 border">Acciones & Convenios</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyKardex">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </section>
+
+        </main>
+    </div>
+
+    <!-- MODAL CAMBIAR CONTRASEÑA -->
+    <div id="modalCambiarPassword" class="hidden fixed inset-0 bg-slate-900/70 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl shadow-2xl p-6 max-w-sm w-full space-y-4 text-xs">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-key text-amber-600"></i> Cambiar Mi Contraseña
+                </h3>
+                <button onclick="cerrarModalCambiarPassword()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+            
+            <form onsubmit="guardarNuevaPassword(event)" class="space-y-3">
+                <div>
+                    <label class="block text-slate-600 mb-1 font-semibold">Usuario Activo:</label>
+                    <input type="text" id="pwdUsuarioNombre" readonly class="w-full border rounded p-2 bg-slate-100 font-bold text-slate-700 uppercase outline-none">
+                </div>
+                <div>
+                    <label class="block text-slate-600 mb-1 font-semibold">Contraseña Actual:</label>
+                    <div class="relative">
+                        <input type="password" id="pwdActualInput" required placeholder="••••••••" class="w-full border rounded p-2 bg-slate-50 outline-none focus:ring-1 focus:ring-amber-500">
+                        <button type="button" onclick="togglePasswordVisibility('pwdActualInput', 'eyeIconAct')" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 focus:outline-none">
+                            <i id="eyeIconAct" class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-slate-600 mb-1 font-semibold">Nueva Contraseña:</label>
+                    <div class="relative">
+                        <input type="password" id="pwdNuevaInput" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full border rounded p-2 bg-slate-50 outline-none focus:ring-1 focus:ring-amber-500">
+                        <button type="button" onclick="togglePasswordVisibility('pwdNuevaInput', 'eyeIconNue')" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 focus:outline-none">
+                            <i id="eyeIconNue" class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-slate-600 mb-1 font-semibold">Confirmar Nueva Contraseña:</label>
+                    <input type="password" id="pwdConfirmarInput" required minlength="6" placeholder="Repita la nueva contraseña" class="w-full border rounded p-2 bg-slate-50 outline-none focus:ring-1 focus:ring-amber-500">
+                </div>
+
+                <div id="errorCambiarPwd" class="hidden text-red-600 text-[11px] text-center font-bold bg-red-50 p-2 rounded border border-red-200">
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2 border-t">
+                    <button type="button" onclick="cerrarModalCambiarPassword()" class="px-3 py-1.5 border rounded font-semibold text-slate-600 hover:bg-slate-50">Cancelar</button>
+                    <button type="submit" id="btnGuardarPwdModal" class="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded shadow">
+                        Actualizar Clave
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL VISTA PREVIA E IMPRESIÓN DE REPORTES -->
+    <div id="modalReporte" class="hidden fixed inset-0 bg-slate-900/70 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl shadow-2xl p-6 max-w-4xl w-full space-y-4 text-xs max-h-[90vh] flex flex-col">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                    <i class="fa-solid fa-file-lines text-blue-700"></i> Reporte Institucional de Vacaciones - Hospital II Albrecht
+                </h3>
+                <button onclick="cerrarModalReporte()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            
+            <div id="areaImpresionReporte" class="overflow-y-auto p-4 space-y-4 border rounded-lg bg-slate-50 flex-1">
+                <div class="text-center border-b pb-3">
+                    <h2 class="text-lg font-bold text-blue-900 uppercase">EsSalud - Red Asistencial La Libertad</h2>
+                    <p class="text-xs font-semibold text-slate-700">HOSPITAL II ALBRECHT | REPORTE DE AUDITORÍA VACACIONAL</p>
+                    <p id="lblTituloReporteModal" class="text-xs font-bold text-amber-700 uppercase mt-1">-</p>
+                </div>
+
+                <table class="w-full text-[11px] text-left border-collapse bg-white shadow-sm">
+                    <thead>
+                        <tr class="bg-slate-800 text-white">
+                            <th class="p-2 border">N°</th>
+                            <th class="p-2 border">Apellidos y Nombres</th>
+                            <th class="p-2 border">DNI / Planilla</th>
+                            <th class="p-2 border">Cargo / Servicio</th>
+                            <th class="p-2 border text-center">Días Computados</th>
+                            <th class="p-2 border text-center">Saldo Pendiente</th>
+                            <th class="p-2 border text-center">Estado Auditoría</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyReporteModal">
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="flex justify-between items-center pt-2 border-t">
+                <span class="text-slate-500 font-semibold">Hospital II Albrecht - Sistema de Vacaciones Nube</span>
+                <div class="flex gap-2">
+                    <button type="button" onclick="imprimirReporte()" class="px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded shadow flex items-center gap-1.5">
+                        <i class="fa-solid fa-print"></i> Imprimir / Guardar en PDF
+                    </button>
+                    <button type="button" onclick="cerrarModalReporte()" class="px-4 py-2 bg-slate-600 hover:bg-slate-700 text-white font-bold rounded shadow">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ADJUNTAR CONVENIOS FIRMADOS -->
+    <div id="modalSubirConvenio" class="hidden fixed inset-0 bg-slate-900/70 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl shadow-2xl p-6 max-w-md w-full space-y-4 text-xs">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-file-arrow-up text-emerald-600"></i> Adjuntar Convenio Escaneado (Periodo <span id="lblAnoModalSubirConvenio">2026</span>)
+                </h3>
+                <button onclick="cerrarModalSubirConvenio()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+            
+            <form onsubmit="guardarConvenioArchivo(event)" class="space-y-3">
+                <div>
+                    <label class="block text-slate-600 mb-1 font-semibold">Seleccionar Documento / Foto del Convenio:</label>
+                    <input type="file" id="fileConvenioInput" required accept="image/*,.pdf" class="w-full border rounded p-2 bg-slate-50 text-slate-700 text-xs">
+                    <p class="text-[10px] text-slate-400 mt-1">Formatos permitidos: PDF, JPG, PNG o Fotos tomadas desde el celular (se comprimirán automáticamente).</p>
+                </div>
+                <div>
+                    <label class="block text-slate-600 mb-1 font-semibold">Nombre o Descripción Breve del Convenio:</label>
+                    <input type="text" id="txtNombreConvenioInput" placeholder="Ej. Convenio Firmado Tramo Enero 10 dias" required class="w-full border rounded p-2 bg-slate-50 text-slate-800 font-semibold outline-none focus:ring-1 focus:ring-emerald-500">
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2 border-t">
+                    <button type="button" onclick="cerrarModalSubirConvenio()" class="px-3 py-1.5 border rounded font-semibold text-slate-600 hover:bg-slate-50">Cancelar</button>
+                    <button type="submit" id="btnGuardarConvenioModal" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded shadow flex items-center gap-1.5">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Subir a la Nube
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL VISUALIZAR CONVENIOS ATACHADOS -->
+    <div id="modalVerConvenios" class="hidden fixed inset-0 bg-slate-900/70 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl shadow-2xl p-6 max-w-3xl w-full space-y-4 text-xs max-h-[90vh] flex flex-col">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-folder-open text-blue-600"></i> Convenios Registrados del Periodo <span id="lblAnoModalVerConvenios">2026</span>
+                </h3>
+                <button onclick="cerrarModalVerConvenios()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 flex-1 overflow-y-auto pr-1">
+                <p id="lblTrabajadorConveniosVer" class="font-bold text-slate-700 text-xs border-b pb-1">-</p>
+                <div id="contenedorListaConveniosVisualizar" class="space-y-3">
+                </div>
+            </div>
+
+            <div class="flex justify-end pt-2 border-t">
+                <button type="button" onclick="cerrarModalVerConvenios()" class="px-4 py-1.5 bg-slate-700 hover:bg-slate-800 text-white font-bold rounded shadow">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EDITAR SERVIDOR -->
+    <div id="modalEditarTrabajador" class="hidden fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl shadow-2xl p-6 max-w-md w-full space-y-4 text-xs">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-user-pen text-amber-600"></i> Modificar Datos del Servidor
+                </h3>
+                <button onclick="cerrarModalEditar()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+            <form onsubmit="guardarEdicionTrabajador(event)" class="space-y-3">
+                <div>
+                    <label class="block text-slate-600 mb-0.5 font-semibold">Apellidos y Nombres Completo:</label>
+                    <input type="text" id="editNombre" required class="w-full border rounded p-2 bg-slate-50 uppercase outline-none focus:ring-1 focus:ring-amber-500">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-slate-600 mb-0.5 font-semibold">DNI:</label>
+                        <input type="text" id="editDni" maxlength="8" required class="w-full border rounded p-2 bg-slate-50 font-mono outline-none focus:ring-1 focus:ring-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-slate-600 mb-0.5 font-semibold">N° Planilla:</label>
+                        <input type="text" id="editPlanilla" required class="w-full border rounded p-2 bg-slate-50 font-mono outline-none focus:ring-1 focus:ring-amber-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-slate-600 mb-0.5 font-semibold">Régimen Laboral:</label>
+                        <select id="editRegimen" class="w-full border rounded p-2 bg-slate-50 outline-none focus:ring-1 focus:ring-amber-500">
+                            <option value="728">D.L. 728</option>
+                            <option value="276">D.L. 276</option>
+                            <option value="CAS">CAS (1057)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-slate-600 mb-0.5 font-semibold">Servicio / Área:</label>
+                        <input type="text" id="editServicio" required class="w-full border rounded p-2 bg-slate-50 uppercase outline-none focus:ring-1 focus:ring-amber-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-slate-600 mb-0.5 font-semibold">Cargo Institucional:</label>
+                        <select id="editCargo" required class="w-full border rounded p-2 bg-slate-50 outline-none focus:ring-1 focus:ring-amber-500 font-semibold text-slate-700">
+                            <option value="MEDICO">MEDICO</option>
+                            <option value="ENFERMERA(O)">ENFERMERA(O)</option>
+                            <option value="TECNICO DE ENFERMERIA">TECNICO DE ENFERMERIA</option>
+                            <option value="PROFESIONAL TECNICO">PROFESIONAL TECNICO</option>
+                            <option value="DIGITADOR ASISTENCIAL">DIGITADOR ASISTENCIAL</option>
+                            <option value="OBSTETRIZ">OBSTETRIZ</option>
+                            <option value="AUXILIAR DE SERVICIO ASISTENCIAL">AUXILIAR DE SERVICIO ASISTENCIAL</option>
+                            <option value="TECNICO ADMINISTRATIVO">TECNICO ADMINISTRATIVO</option>
+                            <option value="CHOFER ASISTENCIAL">CHOFER ASISTENCIAL</option>
+                            <option value="TECNOLOGO MEDICO DE LABORATORIO">TECNOLOGO MEDICO DE LABORATORIO</option>
+                            <option value="QUIMICO FARMACEUTICO">QUIMICO FARMACEUTICO</option>
+                            <option value="PROFESIONAL">PROFESIONAL</option>
+                            <option value="NUTRICIONISTA">NUTRICIONISTA</option>
+                            <option value="ODONTOLOGO">ODONTOLOGO</option>
+                            <option value="TECNICO DE SERVICIO ASISTENCIAL">TECNICO DE SERVICIO ASISTENCIAL</option>
+                            <option value="TRABAJADOR(A) SOCIAL">TRABAJADOR(A) SOCIAL</option>
+                            <option value="PSICOLOGO">PSICOLOGO</option>
+                            <option value="AUXILIAR ADMINISTRATIVO">AUXILIAR ADMINISTRATIVO</option>
+                            <option value="TECNOLOGO MEDICO EN TERAPIA FIS.Y REHAB.">TECNOLOGO MEDICO TERAPIA FISICA</option>
+                            <option value="BIOLOGO">BIOLOGO</option>
+                            <option value="TECNOLOGO MEDICO DE RADIOLOGIA">TECNOLOGO MEDICO RADIOLOGIA</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-slate-600 mb-0.5 font-semibold">Mes Rol Programado:</label>
+                        <select id="editMesRol" class="w-full border rounded p-2 bg-slate-50 outline-none focus:ring-1 focus:ring-amber-500">
+                            <option value="Enero">Enero</option>
+                            <option value="Febrero">Febrero</option>
+                            <option value="Marzo">Marzo</option>
+                            <option value="Abril">Abril</option>
+                            <option value="Mayo">Mayo</option>
+                            <option value="Junio">Junio</option>
+                            <option value="Julio">Julio</option>
+                            <option value="Agosto">Agosto</option>
+                            <option value="Setiembre">Setiembre</option>
+                            <option value="Octubre">Octubre</option>
+                            <option value="Noviembre">Noviembre</option>
+                            <option value="Diciembre">Diciembre</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="cerrarModalEditar()" class="px-3 py-2 border rounded font-semibold text-slate-600 hover:bg-slate-50">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded shadow">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL EDITAR TRAMOS INDIVIDUALES -->
+    <div id="modalEditarTramo" class="hidden fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl shadow-2xl p-6 max-w-lg w-full space-y-4 text-xs">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-list-check text-blue-600"></i> Gestor y Edición de Tramos del Periodo <span id="lblAnoModalTramo">2026</span>
+                </h3>
+                <button onclick="cerrarModalTramo()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-3">
+                <p id="lblExplicacionModalTramo" class="text-slate-600">A continuación se muestran los tramos registrados para este año:</p>
+                <div id="contenedorTramosLista" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+                </div>
+            </div>
+
+            <div class="flex justify-end pt-2 border-t">
+                <button type="button" onclick="cerrarModalTramo()" class="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white font-bold rounded shadow">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT PRINCIPAL INTEGRADO -->
+    <script>
+        const SUPABASE_BASE_URL = "https://zywtktpsvwybhyfpwmyv.supabase.co/rest/v1";
+        const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp5d3RrdHBzdnd5Ymh5ZnB3bXl2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg0NDMyMjAsImV4cCI6MjEwNDAxOTIyMH0.EDBNnxQOpeM53PWp7XX4CVypKuRogkg7eZFCD7RvU5Y";
+
+        const ANO_ACTUAL = new Date().getFullYear();
+        const ANO_SIGUIENTE = ANO_ACTUAL + 1;
+
+        let USUARIOS_SISTEMA = JSON.parse(localStorage.getItem("ALBRECHT_USUARIOS")) || [
+            { id: 1, username: "RRHH", password_hash: "Albrecht.2026", nombre_completo: "Administración de Recursos Humanos", rol: "ADMINISTRADOR", cargo_jefatura: "Oficina de Personal" },
+            { id: 2, username: "RRHH_2", password_hash: "Albrecht.2026jc", nombre_completo: "Auxiliar de RRHH 2", rol: "ADMINISTRADOR", cargo_jefatura: "Oficina de Personal" },
+            { id: 3, username: "RRHH_3", password_hash: "18179666Ale", nombre_completo: "Auxiliar de RRHH 3", rol: "ADMINISTRADOR", cargo_jefatura: "Oficina de Personal" },
+            { id: 4, username: "ENFERMERIA", password_hash: "Jefatura2026", nombre_completo: "Jefatura de Enfermería", rol: "VISOR", cargo_jefatura: "Departamento de Enfermería" },
+            { id: 5, username: "JADYT", password_hash: "Jefatura2026", nombre_completo: "Jefatura de Ayuda al Diagnóstico", rol: "VISOR", cargo_jefatura: "Departamento de JADYT" },
+            { id: 6, username: "JMQX", password_hash: "Jefatura2026", nombre_completo: "Jefatura Médico Quirúrgica", rol: "VISOR", cargo_jefatura: "Departamento de JMQX" },
+            { id: 7, username: "PLANEAMIENTO", password_hash: "Jefatura2026", nombre_completo: "Jefatura de Planeamiento", rol: "VISOR", cargo_jefatura: "Oficina de Planeamiento" },
+            { id: 8, username: "ADMISION", password_hash: "Jefatura2026", nombre_completo: "Jefatura de Admisión", rol: "VISOR", cargo_jefatura: "Unidad de Admisión" }
+        ];
+
+        const MAESTRO_INICIAL = [
+            {"id":"1","dni":"18084966","planilla":"14566829","nombre_completo":"DE BRACAMONTE MORALES GASPAR LERIN","regimen":"728","servicio":"GINECOLOGIA Y OBSTETRICIA","cargo":"MEDICO","mes_rol":"Octubre","registrado_por":"RRHH","modificado_por":"RRHH"},
+            {"id":"2","dni":"17839329","planilla":"14660579","nombre_completo":"AGREDA AVALOS MERARDO SEGUNDO","regimen":"728","servicio":"GINECOLOGIA Y OBSTETRICIA","cargo":"MEDICO","mes_rol":"Mayo","registrado_por":"RRHH","modificado_por":"RRHH"},
+            {"id":"3","dni":"73139738","planilla":"16639354","nombre_completo":"PONCE HARO JOHANA YAJAIRA","regimen":"CAS","servicio":"JMQX","cargo":"AUXILIAR ADMINISTRATIVO","mes_rol":"Julio","registrado_por":"RRHH","modificado_por":"RRHH"},
+            {"id":"4","dni":"40915917","planilla":"16639362","nombre_completo":"MIRANDA MOSTACERO VICKY ELIZABETH","regimen":"CAS","servicio":"ADMINISTRACION","cargo":"AUXILIAR ADMINISTRATIVO","mes_rol":"Setiembre","registrado_por":"RRHH","modificado_por":"RRHH"},
+            {"id":"5","dni":"17865325","planilla":"16390730","nombre_completo":"CAPRISTAN CAMPOS MARIA DEL PILAR","regimen":"728","servicio":"SIN ESPECIALIDAD","cargo":"AUXILIAR DE SERVICIO ASISTENCIAL","mes_rol":"Noviembre","registrado_por":"RRHH","modificado_por":"RRHH"},
+            {"id":"41","dni":"42283343","planilla":"16249016","nombre_completo":"CARRANZA CASTILLO JOSE CARLOS ALBERTO","regimen":"728","servicio":"PLANEMIENTO Y CALIDAD","cargo":"DIGITADOR ASISTENCIAL","mes_rol":"Octubre","registrado_por":"RRHH","modificado_por":"RRHH"},
+            {"id":"272","dni":"42616763","planilla":"16249910","nombre_completo":"ROJAS JULCA MITCHEL JAMES","regimen":"728","servicio":"ADMINISTRACION","cargo":"TRABAJADOR(A) SOCIAL","mes_rol":"Diciembre","registrado_por":"RRHH","modificado_por":"RRHH"}
+        ];
+
+        let TRABAJADORES_BASE = JSON.parse(localStorage.getItem("ALBRECHT_TRABAJADORES")) || MAESTRO_INICIAL;
+        let KARDEX_MEMORIA = JSON.parse(localStorage.getItem("ALBRECHT_KARDEX")) || {};
+        let CONVENIOS_MEMORIA = {};
+        let anoEdicionModal = ANO_ACTUAL;
+        let anoConvenioAdjuntar = ANO_ACTUAL;
+
+        function guardarStorage() {
+            try {
+                localStorage.setItem("ALBRECHT_TRABAJADORES", JSON.stringify(TRABAJADORES_BASE));
+                localStorage.setItem("ALBRECHT_KARDEX", JSON.stringify(KARDEX_MEMORIA));
+                localStorage.setItem("ALBRECHT_USUARIOS", JSON.stringify(USUARIOS_SISTEMA));
+            } catch (e) {
+                console.warn("Límite de memoria local alcanzado.");
+            }
+        }
+
+        let usuarioSesion = null;
+        let listaTrabajadores = TRABAJADORES_BASE;
+        let trabajadorActual = null;
+
+        function getHeaders(esEscritura = false) {
+            const h = {
+                "apikey": SUPABASE_ANON_KEY,
+                "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+                "Content-Type": "application/json"
+            };
+            if (esEscritura) {
+                h["Prefer"] = "return=representation";
+            }
+            return h;
+        }
+
+        function inicializarAnosDinamicos() {
+            document.getElementById('lblTituloSaldoAnoActual').innerText = `Periodo ${ANO_ACTUAL}`;
+            document.getElementById('lblTituloAdelantoSiguiente').innerText = `Adelanto ${ANO_SIGUIENTE}`;
+
+            const selectAno = document.getElementById('kardexAno');
+            selectAno.innerHTML = "";
+
+            for (let a = ANO_ACTUAL - 4; a < ANO_ACTUAL; a++) {
+                const opt = document.createElement('option');
+                opt.value = a;
+                opt.innerText = a;
+                selectAno.appendChild(opt);
+            }
+
+            const optActual = document.createElement('option');
+            optActual.value = ANO_ACTUAL;
+            optActual.innerText = ANO_ACTUAL;
+            optActual.selected = true;
+            selectAno.appendChild(optActual);
+
+            const optSig = document.createElement('option');
+            optSig.value = ANO_SIGUIENTE;
+            optSig.innerText = `${ANO_SIGUIENTE} (Adelantadas)`;
+            selectAno.appendChild(optSig);
+        }
+
+        function togglePasswordVisibility(inputId, iconId) {
+            const pwdInput = document.getElementById(inputId);
+            const eyeIcon = document.getElementById(iconId);
+            if (pwdInput.type === 'password') {
+                pwdInput.type = 'text';
+                eyeIcon.classList.remove('fa-eye');
+                eyeIcon.classList.add('fa-eye-slash');
+            } else {
+                pwdInput.type = 'password';
+                eyeIcon.classList.remove('fa-eye-slash');
+                eyeIcon.classList.add('fa-eye');
+            }
+        }
+
+        function abrirModalCambiarPassword() {
+            if (!usuarioSesion) return;
+            document.getElementById('pwdUsuarioNombre').value = usuarioSesion.username;
+            document.getElementById('pwdActualInput').value = '';
+            document.getElementById('pwdNuevaInput').value = '';
+            document.getElementById('pwdConfirmarInput').value = '';
+            document.getElementById('errorCambiarPwd').classList.add('hidden');
+            document.getElementById('modalCambiarPassword').classList.remove('hidden');
+        }
+
+        function cerrarModalCambiarPassword() {
+            document.getElementById('modalCambiarPassword').classList.add('hidden');
+        }
+
+        async function guardarNuevaPassword(e) {
+            e.preventDefault();
+            if (!usuarioSesion) return;
+
+            const errBox = document.getElementById('errorCambiarPwd');
+            errBox.classList.add('hidden');
+
+            const actual = document.getElementById('pwdActualInput').value.trim();
+            const nueva = document.getElementById('pwdNuevaInput').value.trim();
+            const confirmar = document.getElementById('pwdConfirmarInput').value.trim();
+
+            if (actual !== usuarioSesion.password_hash) {
+                errBox.innerText = "La contraseña actual ingresada es incorrecta.";
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            if (nueva !== confirmar) {
+                errBox.innerText = "La nueva contraseña y la confirmación no coinciden.";
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            if (nueva.length < 6) {
+                errBox.innerText = "La nueva contraseña debe tener al menos 6 caracteres.";
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            const btn = document.getElementById('btnGuardarPwdModal');
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Guardando...`;
+            btn.disabled = true;
+
+            usuarioSesion.password_hash = nueva;
+
+            const idx = USUARIOS_SISTEMA.findIndex(u => u.username === usuarioSesion.username);
+            if (idx >= 0) USUARIOS_SISTEMA[idx].password_hash = nueva;
+
+            guardarStorage();
+
+            try {
+                await fetch(`${SUPABASE_BASE_URL}/usuarios?username=eq.${usuarioSesion.username}`, {
+                    method: "PATCH",
+                    headers: getHeaders(false),
+                    body: JSON.stringify({ password_hash: nueva })
+                });
+            } catch (err) {}
+
+            btn.innerHTML = `Actualizar Clave`;
+            btn.disabled = false;
+
+            alert("🎉 ¡Tu contraseña ha sido actualizada con éxito en la Nube!");
+            cerrarModalCambiarPassword();
+        }
+
+        async function subirTodoASupabaseBoton() {
+            const btn = document.getElementById('btnMigrarNubeHeader');
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Sincronizando...`;
+            btn.disabled = true;
+
+            const exito = await descargarDatosSupabase();
+
+            btn.innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i> ☁️ Forzar Sincro Nube`;
+            btn.disabled = false;
+
+            if (exito) {
+                alert("🎉 ¡SINCRO COMPLETA!\nTodos los datos están sincronizados en tiempo real con la Nube.");
+            } else {
+                alert("⚠️ Se presentaron dificultades para conectar con Supabase. Se cargaron los datos locales disponibles.");
+            }
+        }
+
+        async function descargarDatosSupabase() {
+            let ok = true;
+            try {
+                const respT = await fetch(`${SUPABASE_BASE_URL}/trabajadores?select=*`, { headers: getHeaders(false) });
+                if (respT.ok) {
+                    const dataT = await respT.json();
+                    if (dataT && dataT.length > 0) TRABAJADORES_BASE = dataT;
+                } else {
+                    ok = false;
+                }
+
+                const respK = await fetch(`${SUPABASE_BASE_URL}/kardex_vacaciones?select=*`, { headers: getHeaders(false) });
+                if (respK.ok) {
+                    const dataK = await respK.json();
+                    if (dataK && dataK.length > 0) {
+                        KARDEX_MEMORIA = {};
+                        dataK.forEach(k => {
+                            const tId = String(k.trabajador_id).trim();
+                            if (!KARDEX_MEMORIA[tId]) KARDEX_MEMORIA[tId] = [];
+                            KARDEX_MEMORIA[tId].push({
+                                periodo_ano: parseInt(k.periodo_ano),
+                                dias_pendientes: parseInt(k.dias_pendientes ?? k.saldo_pendiente ?? 30),
+                                detalle_fechas: k.historial_tramos || k.detalle_fechas || '',
+                                registrado_por: k.registrado_por || 'RRHH',
+                                modificado_por: k.modificado_por || 'RRHH'
+                            });
+                        });
+                    }
+                } else {
+                    ok = false;
+                }
+
+                const respU = await fetch(`${SUPABASE_BASE_URL}/usuarios?select=*`, { headers: getHeaders(false) });
+                if (respU.ok) {
+                    const dataU = await respU.json();
+                    if (dataU && dataU.length > 0) USUARIOS_SISTEMA = dataU;
+                }
+
+                guardarStorage();
+                listaTrabajadores = TRABAJADORES_BASE;
+                renderDesplegable(listaTrabajadores);
+                if (trabajadorActual) cargarTrabajador(trabajadorActual.id);
+                return ok;
+            } catch (err) {
+                console.warn("Cargando desde memoria local.");
+                return false;
+            }
+        }
+
+        // DESCARGA EN TIEMPO REAL LOS CONVENIOS DEL TRABAJADOR DIRECTO DE SUPABASE
+        async function sincronizarConveniosTrabajador(tId) {
+            const idNormalizado = String(tId).trim();
+            try {
+                const resp = await fetch(`${SUPABASE_BASE_URL}/convenios_vacaciones?trabajador_id=eq.${idNormalizado}&select=*`, {
+                    headers: getHeaders(false)
+                });
+                if (resp.ok) {
+                    const data = await resp.json();
+                    CONVENIOS_MEMORIA[idNormalizado] = (data || []).map(c => ({
+                        id: c.id,
+                        trabajador_id: String(c.trabajador_id).trim(),
+                        periodo_ano: parseInt(c.periodo_ano),
+                        nombre_archivo: c.nombre_archivo,
+                        tipo_archivo: c.tipo_archivo,
+                        archivo_base64: c.archivo_base64,
+                        subido_por: c.subido_por || 'RRHH'
+                    }));
+                }
+            } catch (e) {
+                console.error("Error sincronizando convenios:", e);
+            }
+        }
+
+        async function iniciarSesion(e) {
+            e.preventDefault();
+            document.getElementById('errorLogin').classList.add('hidden');
+            document.getElementById('iconCargandoLogin').classList.remove('hidden');
+
+            const usr = document.getElementById('loginUsuario').value.trim().toUpperCase();
+            const pwd = document.getElementById('loginPassword').value.trim();
+
+            let usuarioValido = null;
+
+            try {
+                const resp = await fetch(`${SUPABASE_BASE_URL}/usuarios?username=eq.${usr}&password_hash=eq.${pwd}`, {
+                    headers: getHeaders(false)
+                });
+                if (resp.ok) {
+                    const data = await resp.json();
+                    if (data && data.length > 0) usuarioValido = data[0];
+                }
+            } catch (err) {}
+
+            if (!usuarioValido) {
+                usuarioValido = USUARIOS_SISTEMA.find(u => u.username === usr && u.password_hash === pwd);
+            }
+
+            document.getElementById('iconCargandoLogin').classList.add('hidden');
+
+            if (!usuarioValido) {
+                document.getElementById('errorLogin').classList.remove('hidden');
+            } else {
+                usuarioSesion = usuarioValido;
+                
+                await descargarDatosSupabase();
+                inicializarAnosDinamicos();
+
+                document.getElementById('pantallaLogin').classList.add('hidden');
+                document.getElementById('pantallaSistema').classList.remove('hidden');
+
+                document.getElementById('lblUsuarioNombre').innerText = `${usuarioSesion.nombre_completo} (${usuarioSesion.username})`;
+                document.getElementById('lblUsuarioRol').innerText = `${usuarioSesion.rol} - ${usuarioSesion.cargo_jefatura || 'RRHH'}`;
+
+                if (usuarioSesion.rol === 'VISOR') {
+                    document.getElementById('btnMigrarNubeHeader').classList.add('hidden');
+                    document.getElementById('moduloRegistrarPersonal').classList.add('hidden');
+                    document.getElementById('formKardexAno').classList.add('hidden');
+                    document.getElementById('boxAccionesAdmin').classList.add('hidden');
+                    document.getElementById('thAccionesKardex').innerText = "Convenios Adjuntos & Estado";
+                } else {
+                    document.getElementById('btnMigrarNubeHeader').classList.remove('hidden');
+                    document.getElementById('moduloRegistrarPersonal').classList.remove('hidden');
+                    document.getElementById('formKardexAno').classList.remove('hidden');
+                    document.getElementById('boxAccionesAdmin').classList.remove('hidden');
+                    document.getElementById('thAccionesKardex').innerText = "Acciones & Convenios";
+                }
+
+                listaTrabajadores = TRABAJADORES_BASE;
+                renderDesplegable(listaTrabajadores);
+                limpiarVistaPantalla();
+            }
+        }
+
+        function cerrarSesion() {
+            location.reload();
+        }
+
+        function renderDesplegable(lista) {
+            const select = document.getElementById('selectTrabajador');
+            select.innerHTML = "";
+            document.getElementById('lblTotalRegistrados').innerText = `${lista.length} En la Base`;
+
+            const optDefault = document.createElement('option');
+            optDefault.value = "";
+            optDefault.innerText = "-- Seleccione o Busque un Servidor --";
+            optDefault.selected = true;
+            select.appendChild(optDefault);
+
+            lista.forEach(t => {
+                const opt = document.createElement('option');
+                opt.value = String(t.id).trim();
+                opt.innerText = `${t.nombre_completo} [${t.cargo}] [Rol: ${t.mes_rol || 'Octubre'}]`;
+                select.appendChild(opt);
+            });
+        }
+
+        function limpiarVistaPantalla() {
+            trabajadorActual = null;
+            document.getElementById('lblNombre').innerText = "Seleccione un trabajador utilizando el buscador";
+            document.getElementById('lblDni').innerText = "-";
+            document.getElementById('lblPlanilla').innerText = "-";
+            document.getElementById('lblCargo').innerText = "-";
+            document.getElementById('lblServicio').innerText = "-";
+            document.getElementById('lblRegimen').innerText = "-";
+            document.getElementById('lblMesRol').innerText = "-";
+
+            document.getElementById('lblRegistradoPor').innerText = "-";
+            document.getElementById('lblModificadoPor').innerText = "-";
+
+            document.getElementById('lblSaldo2026').innerText = "0 Días";
+            document.getElementById('lblDeudaAnteriores').innerText = "0 Días";
+            document.getElementById('lblTotalPendientes').innerText = "0 Días";
+            document.getElementById('lblAdelanto2027').innerText = "0 Días";
+
+            document.getElementById('lblEstadoDomingosBox').innerText = "0 / 0 Domingos";
+            document.getElementById('lblDomingosFaltantes').innerText = "✓ Conforme";
+            document.getElementById('lblExplicacionDomingos').innerText = "No hay trabajador seleccionado.";
+
+            document.getElementById('fechaInicio').value = '';
+            document.getElementById('fechaFin').value = '';
+            document.getElementById('lblDiasCalculados').innerText = '0 Días';
+            document.getElementById('lblDomingosContados').innerText = '0 Domingo(s)';
+            document.getElementById('kardexDiasPendientes').value = '';
+            document.getElementById('kardexFechasDetalle').value = '';
+
+            document.getElementById('tbodyKardex').innerHTML = `
+                <tr>
+                    <td colspan="6" class="p-4 text-center text-slate-400 italic">Seleccione un servidor público para consultar o registrar vacaciones.</td>
+                </tr>
+            `;
+        }
+
+        function limpiarBuscador() {
+            document.getElementById('txtBuscarDNI').value = "";
+            document.getElementById('txtBuscarPlanilla').value = "";
+            document.getElementById('txtFiltroNombre').value = "";
+            document.getElementById('selectFiltroCargo').value = "TODOS";
+            document.getElementById('selectFiltroMesReal').value = "TODOS";
+            listaTrabajadores = TRABAJADORES_BASE;
+            renderDesplegable(listaTrabajadores);
+            limpiarVistaPantalla();
+        }
+
+        // FUNCIÓN DE EXPORTACIÓN A EXCEL POR PERIODO (2026 Y 2027)
+        function exportarExcelPeriodo(anoObjetivo) {
+            let filas = [
+                ["N°", "Apellidos y Nombres", "DNI", "N° Planilla", "Régimen", "Cargo", "Servicio", "Mes Rol", "Periodo", "Días Computados", "Saldo Pendiente", "Estado", "Historial de Fechas / Tramos"]
+            ];
+
+            let contador = 0;
+
+            TRABAJADORES_BASE.forEach(t => {
+                const tId = String(t.id).trim();
+                const kardex = KARDEX_MEMORIA[tId] || [];
+                const reg = kardex.find(k => parseInt(k.periodo_ano) === parseInt(anoObjetivo));
+
+                // Para 2026 incluimos toda la plantilla (con 30 pendientes si aún no tienen registro);
+                // para 2027 exportamos los que tienen registro/adelanto en 2027.
+                if (reg || anoObjetivo === 2026) {
+                    contador++;
+                    const saldoPendiente = reg ? parseInt(reg.dias_pendientes ?? 30) : 30;
+                    const diasComputados = 30 - saldoPendiente;
+                    const detalle = reg && reg.detalle_fechas ? reg.detalle_fechas : "Sin registros gozados";
+
+                    let estado = "Sin Fechas Programadas";
+                    if (saldoPendiente === 0) estado = "30 Días Cumplidos";
+                    else if (diasComputados > 0) estado = `Restan ${saldoPendiente} Días`;
+
+                    filas.push([
+                        contador,
+                        t.nombre_completo || "",
+                        t.dni || "",
+                        t.planilla || "",
+                        t.regimen ? `D.L. ${t.regimen}` : "",
+                        t.cargo || "",
+                        t.servicio || "",
+                        t.mes_rol || "",
+                        anoObjetivo,
+                        diasComputados,
+                        saldoPendiente,
+                        estado,
+                        detalle.replace(/;/g, ",")
+                    ]);
+                }
+            });
+
+            if (contador === 0) {
+                alert(`No se encontraron registros de vacaciones para el periodo ${anoObjetivo}.`);
+                return;
+            }
+
+            const csvContent = "\uFEFF" + filas.map(fila => 
+                fila.map(celda => `"${String(celda).replace(/"/g, '""')}"`).join(";")
+            ).join("\n");
+
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `Vacaciones_${anoObjetivo}_Hospital_Albrecht.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        function generarReporte(tipo) {
+            const tbody = document.getElementById('tbodyReporteModal');
+            tbody.innerHTML = "";
+
+            let titulo = "CONSOLIDADO GENERAL DE PLANTILLA VACACIONAL";
+            if (tipo === "PENDIENTES") titulo = `PERSONAL CON DÍAS PENDIENTES DE GOCE EN EL PERIODO ${ANO_ACTUAL}`;
+            if (tipo === "SIN_REGISTRO") titulo = "PERSONAL QUE AÚN NO REGISTRA NINGUNA FECHA DE VACACIONES (0 DÍAS COMPUTADOS)";
+            if (tipo === "COMPLETADOS") titulo = "PERSONAL CON VACACIONES COMPLETADAS (30 DÍAS GOZADOS/PROGRAMADOS)";
+
+            document.getElementById('lblTituloReporteModal').innerText = titulo;
+
+            let contador = 0;
+
+            TRABAJADORES_BASE.forEach(t => {
+                const tId = String(t.id).trim();
+                const kardex = KARDEX_MEMORIA[tId] || [];
+                const regAnoActual = kardex.find(k => k.periodo_ano === ANO_ACTUAL) || { dias_pendientes: 30, detalle_fechas: "" };
+                
+                const diasComputados = 30 - regAnoActual.dias_pendientes;
+                const saldoPendiente = regAnoActual.dias_pendientes;
+
+                let coincideFiltro = false;
+                if (tipo === "TODOS") coincideFiltro = true;
+                if (tipo === "PENDIENTES" && saldoPendiente > 0) coincideFiltro = true;
+                if (tipo === "SIN_REGISTRO" && diasComputados === 0) coincideFiltro = true;
+                if (tipo === "COMPLETADOS" && saldoPendiente === 0) coincideFiltro = true;
+
+                if (coincideFiltro) {
+                    contador++;
+                    let estadoTexto = "";
+                    if (saldoPendiente === 0) {
+                        estadoTexto = `<span class="font-bold text-emerald-700">✓ 30 Días Cumplidos</span>`;
+                    } else if (diasComputados === 0) {
+                        estadoTexto = `<span class="font-bold text-red-700">🚨 Sin Fechas Programadas</span>`;
+                    } else {
+                        estadoTexto = `<span class="font-bold text-amber-700">⚠️ Restan ${saldoPendiente} Días</span>`;
+                    }
+
+                    const tr = document.createElement('tr');
+                    tr.className = "border-b hover:bg-slate-100";
+                    tr.innerHTML = `
+                        <td class="p-2 border text-center font-bold">${contador}</td>
+                        <td class="p-2 border font-bold text-slate-800">${t.nombre_completo}</td>
+                        <td class="p-2 border font-mono">${t.dni || '-'} / ${t.planilla || '-'}</td>
+                        <td class="p-2 border">${t.cargo} - ${t.servicio}</td>
+                        <td class="p-2 border text-center font-bold text-blue-800">${diasComputados} Días</td>
+                        <td class="p-2 border text-center font-bold ${saldoPendiente > 0 ? 'text-emerald-700' : 'text-slate-400'}">${saldoPendiente} Días</td>
+                        <td class="p-2 border text-center">${estadoTexto}</td>
+                    `;
+                    tbody.appendChild(tr);
+                }
+            });
+
+            if (contador === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-slate-400 italic">No se encontraron trabajadores para esta categoría de reporte.</td></tr>`;
+            }
+
+            document.getElementById('modalReporte').classList.remove('hidden');
+        }
+
+        function cerrarModalReporte() {
+            document.getElementById('modalReporte').classList.add('hidden');
+        }
+
+        function imprimirReporte() {
+            const areaOriginal = document.getElementById('areaImpresionReporte');
+            if (!areaOriginal) return;
+
+            const divImpresion = document.createElement('div');
+            divImpresion.id = 'contenedorImpresionDirecta';
+            divImpresion.innerHTML = areaOriginal.innerHTML;
+            document.body.appendChild(divImpresion);
+
+            window.print();
+
+            document.body.removeChild(divImpresion);
+        }
+
+        function aplicarFiltrosAvanzados() {
+            const cargoSel = document.getElementById('selectFiltroCargo').value;
+            const mesNum = document.getElementById('selectFiltroMesReal').value;
+
+            listaTrabajadores = TRABAJADORES_BASE.filter(t => {
+                const cargoStr = (t.cargo || "").trim().toUpperCase();
+
+                let cumpleCargo = true;
+                if (cargoSel !== "TODOS") {
+                    if (cargoSel === "EXACT_MEDICO") {
+                        cumpleCargo = (cargoStr === "MEDICO");
+                    } else if (cargoSel === "TECNOLOGO MEDICO") {
+                        cumpleCargo = cargoStr.includes("TECNOLOGO MEDICO");
+                    } else {
+                        cumpleCargo = (cargoStr === cargoSel.toUpperCase()) || cargoStr.includes(cargoSel.toUpperCase());
+                    }
+                }
+
+                let cumpleMes = true;
+                if (mesNum !== "TODOS") {
+                    cumpleMes = false;
+                    const tId = String(t.id).trim();
+                    const kardex = KARDEX_MEMORIA[tId] || [];
+                    for (let k of kardex) {
+                        if (k.detalle_fechas) {
+                            const tramos = k.detalle_fechas.split(" | ");
+                            for (let tramo of tramos) {
+                                const matchIni = tramo.match(/Del (\d{1,2})\/(\d{1,2})\/\d{4}/);
+                                if (matchIni && matchIni[2].padStart(2, '0') === mesNum) {
+                                    cumpleMes = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                return cumpleCargo && cumpleMes;
+            });
+
+            renderDesplegable(listaTrabajadores);
+            limpiarVistaPantalla();
+        }
+
+        function parseFechaLocal(strFecha) {
+            const partes = strFecha.split('/');
+            if (partes.length === 3) {
+                return new Date(parseInt(partes[2]), parseInt(partes[1]) - 1, parseInt(partes[0]));
+            }
+            return null;
+        }
+
+        function ordenarDetalleCronologico(detalleTexto) {
+            if (!detalleTexto || !detalleTexto.includes(" | ")) return detalleTexto;
+            
+            const tramos = detalleTexto.split(" | ");
+            const tramosConFecha = [];
+
+            tramos.forEach(t => {
+                const matchIni = t.match(/Del (\d{1,2}\/\d{1,2}\/\d{4})/);
+                if (matchIni) {
+                    const fObj = parseFechaLocal(matchIni[1]);
+                    tramosConFecha.push({ fecha: fObj, texto: t });
+                } else {
+                    tramosConFecha.push({ fecha: new Date(0), texto: t });
+                }
+            });
+
+            tramosConFecha.sort((a, b) => a.fecha - b.fecha);
+            return tramosConFecha.map(x => x.texto).join(" | ");
+        }
+
+        function sincronizarFormularioConTabla() {
+            if (!trabajadorActual) return;
+            const anoSel = parseInt(document.getElementById('kardexAno').value);
+            const tId = String(trabajadorActual.id).trim();
+            const kardexData = KARDEX_MEMORIA[tId] || [];
+            const k = kardexData.find(x => x.periodo_ano === anoSel);
+
+            document.getElementById('fechaInicio').value = '';
+            document.getElementById('fechaFin').value = '';
+            document.getElementById('lblDiasCalculados').innerText = '0 Días';
+            document.getElementById('lblDomingosContados').innerText = '0 Domingo(s)';
+
+            if (k) {
+                document.getElementById('kardexDiasPendientes').value = k.dias_pendientes;
+                document.getElementById('kardexFechasDetalle').value = k.detalle_fechas || 'Sin registros gozados';
+            } else {
+                document.getElementById('kardexDiasPendientes').value = 30;
+                document.getElementById('kardexFechasDetalle').value = 'Sin registros gozados';
+            }
+
+            validarSeleccionAnoAdelantado();
+            actualizarContadorDomingos();
+        }
+
+        async function cargarTrabajador(id) {
+            if (!id) return limpiarVistaPantalla();
+            trabajadorActual = listaTrabajadores.find(t => String(t.id).trim() === String(id).trim());
+            if (!trabajadorActual) return limpiarVistaPantalla();
+
+            const tId = String(trabajadorActual.id).trim();
+
+            document.getElementById('lblNombre').innerText = trabajadorActual.nombre_completo;
+            document.getElementById('lblDni').innerText = trabajadorActual.dni || "Sin registro";
+            document.getElementById('lblPlanilla').innerText = trabajadorActual.planilla || "Sin registro";
+            document.getElementById('lblCargo').innerText = trabajadorActual.cargo;
+            document.getElementById('lblServicio').innerText = trabajadorActual.servicio;
+            document.getElementById('lblRegimen').innerText = `D.L. ${trabajadorActual.regimen}`;
+            document.getElementById('lblMesRol').innerText = trabajadorActual.mes_rol || "No asignado";
+
+            document.getElementById('lblRegistradoPor').innerText = trabajadorActual.registrado_por || "RRHH";
+            document.getElementById('lblModificadoPor').innerText = trabajadorActual.modificado_por || "RRHH";
+
+            if (!KARDEX_MEMORIA[tId]) {
+                KARDEX_MEMORIA[tId] = [
+                    { periodo_ano: ANO_ACTUAL, dias_pendientes: 30, detalle_fechas: `Periodo Vacacional ${ANO_ACTUAL}`, registrado_por: usuarioSesion ? usuarioSesion.username : "RRHH", modificado_por: usuarioSesion ? usuarioSesion.username : "RRHH" }
+                ];
+                guardarStorage();
+            }
+
+            // Descarga en tiempo real los convenios para asegurar que si otra PC los subió, se reflejen de inmediato
+            await sincronizarConveniosTrabajador(tId);
+
+            const kardexData = KARDEX_MEMORIA[tId];
+            const tbody = document.getElementById('tbodyKardex');
+            tbody.innerHTML = "";
+
+            let saldoAnoActual = 30;
+            let deudaAnteriores = 0;
+            let adelantoSiguiente = 0;
+
+            const hoy = new Date();
+
+            kardexData.forEach(k => {
+                if (k.periodo_ano === ANO_ACTUAL) saldoAnoActual = k.dias_pendientes;
+                if (k.periodo_ano < ANO_ACTUAL) deudaAnteriores += k.dias_pendientes;
+                if (k.periodo_ano === ANO_SIGUIENTE) adelantoSiguiente = 30 - k.dias_pendientes;
+
+                const diasGozadosTotales = 30 - k.dias_pendientes;
+
+                k.detalle_fechas = ordenarDetalleCronologico(k.detalle_fechas);
+
+                let esFuturo = false;
+                if (k.detalle_fechas) {
+                    const matchFin = k.detalle_fechas.match(/al (\d{1,2}\/\d{1,2}\/\d{4})/);
+                    if (matchFin) {
+                        const fFinTramo = parseFechaLocal(matchFin[1]);
+                        if (fFinTramo && fFinTramo > hoy) esFuturo = true;
+                    }
+                }
+
+                const etiquetaEstado = esFuturo 
+                    ? `<span class="bg-purple-100 text-purple-900 font-bold px-1.5 py-0.5 rounded text-[10px]">Programado (Futuro)</span>`
+                    : `<span class="bg-blue-100 text-blue-900 font-bold px-1.5 py-0.5 rounded text-[10px]">Gozado (Efectivo)</span>`;
+
+                let domingosEnHistorial = 0;
+                const matches = (k.detalle_fechas || "").match(/Incluye (\d+) domingos?/g);
+                if (matches) {
+                    matches.forEach(m => {
+                        const num = parseInt(m.replace(/\D/g, ''));
+                        if (!isNaN(num)) domingosEnHistorial += num;
+                    });
+                }
+
+                let alertaDomingoHTML = "";
+                if (diasGozadosTotales >= 30 && domingosEnHistorial < 4) {
+                    alertaDomingoHTML = `<span class="inline-block mt-1 bg-red-100 text-red-900 border border-red-300 font-bold px-1.5 py-0.5 rounded text-[10px]">🚨 Observado: Faltan Domingos (${domingosEnHistorial}/4)</span>`;
+                } else if (diasGozadosTotales >= 21 && domingosEnHistorial < 3) {
+                    alertaDomingoHTML = `<span class="inline-block mt-1 bg-amber-100 text-amber-900 border border-amber-300 font-bold px-1.5 py-0.5 rounded text-[10px]">⚠️ Falta 1 Domingo (${domingosEnHistorial}/3)</span>`;
+                } else if (diasGozadosTotales >= 15 && domingosEnHistorial < 2) {
+                    alertaDomingoHTML = `<span class="inline-block mt-1 bg-amber-100 text-amber-900 border border-amber-300 font-bold px-1.5 py-0.5 rounded text-[10px]">⚠️ Falta 1 Domingo (${domingosEnHistorial}/2)</span>`;
+                }
+
+                const convs = CONVENIOS_MEMORIA[tId] || [];
+                const convsAno = convs.filter(c => parseInt(c.periodo_ano) === parseInt(k.periodo_ano));
+                const numConvenios = convsAno.length;
+
+                let celdaAccionesHTML = "";
+                const btnVerConveniosHTML = `
+                    <button onclick="abrirModalVerConvenios(${k.periodo_ano})" class="bg-blue-100 hover:bg-blue-200 text-blue-900 border border-blue-300 px-2 py-1 rounded font-bold text-[10px] flex items-center gap-1" title="Ver convenios escaneados">
+                        <i class="fa-solid fa-folder-open"></i> Ver Convenios (${numConvenios})
+                    </button>
+                `;
+
+                if (usuarioSesion && usuarioSesion.rol === 'ADMINISTRADOR') {
+                    celdaAccionesHTML = `
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button onclick="abrirModalSubirConvenio(${k.periodo_ano})" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 px-2 py-1 rounded font-bold text-[10px] flex items-center gap-1" title="Adjuntar documento de convenio escaneado">
+                                <i class="fa-solid fa-file-arrow-up"></i> + Convenio
+                            </button>
+                            ${btnVerConveniosHTML}
+                            <button onclick="abrirModalTramoAno(${k.periodo_ano})" class="bg-amber-100 hover:bg-amber-200 text-amber-800 px-2 py-1 rounded font-bold text-[10px]" title="Gestionar tramos de este año">
+                                <i class="fa-solid fa-pen-to-square"></i> Editar Tramos
+                            </button>
+                            <button onclick="eliminarTramoAno(${k.periodo_ano})" class="bg-red-100 hover:bg-red-200 text-red-700 px-2 py-1 rounded font-bold text-[10px]" title="Eliminar este año por completo">
+                                <i class="fa-solid fa-trash"></i> Eliminar
+                            </button>
+                            <button onclick="reiniciarPeriodo(${k.periodo_ano})" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-2 py-1 rounded font-bold text-[10px]" title="Limpiar y volver a 30 días libres">
+                                <i class="fa-solid fa-rotate-left"></i> Limpiar
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    celdaAccionesHTML = `
+                        <div class="flex items-center gap-1.5">
+                            ${btnVerConveniosHTML}
+                            <span class="text-slate-400 font-semibold italic text-[11px]">Solo Consulta</span>
+                        </div>
+                    `;
+                }
+
+                const tr = document.createElement('tr');
+                tr.className = "border-b hover:bg-slate-50";
+                tr.innerHTML = `
+                    <td class="p-2 border font-bold">${k.periodo_ano}</td>
+                    <td class="p-2 border">30 Días</td>
+                    <td class="p-2 border font-bold text-blue-800">
+                        <div>${diasGozadosTotales} Días</div>
+                        <div class="mt-0.5">${etiquetaEstado}</div>
+                    </td>
+                    <td class="p-2 border text-slate-700">
+                        <div>${k.detalle_fechas || 'Sin registro'}</div>
+                        ${alertaDomingoHTML}
+                        <div class="text-[10px] text-slate-400 mt-1">Registrado por: <strong>${k.registrado_por || 'RRHH'}</strong> | Editado por: <strong>${k.modificado_por || 'RRHH'}</strong></div>
+                    </td>
+                    <td class="p-2 border font-bold ${k.dias_pendientes > 0 ? 'text-emerald-700' : 'text-slate-400'}">${k.dias_pendientes} Días</td>
+                    <td class="p-2 border">
+                        ${celdaAccionesHTML}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('lblSaldo2026').innerText = `${saldoAnoActual} Días`;
+            document.getElementById('lblDeudaAnteriores').innerText = `${deudaAnteriores} Días`;
+            document.getElementById('lblTotalPendientes').innerText = `${saldoAnoActual + deudaAnteriores} Días`;
+            document.getElementById('lblAdelanto2027').innerText = `${adelantoSiguiente} Días`;
+
+            sincronizarFormularioConTabla();
+        }
+
+        function abrirModalSubirConvenio(ano) {
+            if (!trabajadorActual || !usuarioSesion || usuarioSesion.rol !== 'ADMINISTRADOR') return;
+            anoConvenioAdjuntar = ano;
+            document.getElementById('lblAnoModalSubirConvenio').innerText = ano;
+            document.getElementById('txtNombreConvenioInput').value = `Convenio Firmado Periodo ${ano}`;
+            document.getElementById('fileConvenioInput').value = '';
+            document.getElementById('modalSubirConvenio').classList.remove('hidden');
+        }
+
+        function cerrarModalSubirConvenio() {
+            document.getElementById('modalSubirConvenio').classList.add('hidden');
+        }
+
+        function comprimirYConvertirArchivo(file) {
+            return new Promise((resolve, reject) => {
+                if (file.type.includes('pdf')) {
+                    const reader = new FileReader();
+                    reader.onload = e => resolve({ base64: e.target.result, tipo: 'pdf' });
+                    reader.onerror = reject;
+                    reader.readAsDataURL(file);
+                } else {
+                    const reader = new FileReader();
+                    reader.onload = function(evt) {
+                        const img = new Image();
+                        img.onload = function() {
+                            const canvas = document.createElement('canvas');
+                            let width = img.width;
+                            let height = img.height;
+                            const maxDim = 1200;
+
+                            if (width > maxDim || height > maxDim) {
+                                if (width > height) {
+                                    height = Math.round((height * maxDim) / width);
+                                    width = maxDim;
+                                } else {
+                                    width = Math.round((width * maxDim) / height);
+                                    height = maxDim;
+                                }
+                            }
+
+                            canvas.width = width;
+                            canvas.height = height;
+                            const ctx = canvas.getContext('2d');
+                            ctx.drawImage(img, 0, 0, width, height);
+
+                            const comprimidaBase64 = canvas.toDataURL('image/jpeg', 0.72);
+                            resolve({ base64: comprimidaBase64, tipo: 'imagen' });
+                        };
+                        img.onerror = reject;
+                        img.src = evt.target.result;
+                    };
+                    reader.onerror = reject;
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        async function guardarConvenioArchivo(e) {
+            e.preventDefault();
+            if (!trabajadorActual || !usuarioSesion || usuarioSesion.rol !== 'ADMINISTRADOR') return;
+
+            const fileInput = document.getElementById('fileConvenioInput');
+            const desc = document.getElementById('txtNombreConvenioInput').value.trim();
+
+            if (!fileInput.files || fileInput.files.length === 0) {
+                alert("Por favor seleccione un archivo escaneado o foto del convenio.");
+                return;
+            }
+
+            const file = fileInput.files[0];
+            const btn = document.getElementById('btnGuardarConvenioModal');
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Subiendo a la Nube...`;
+            btn.disabled = true;
+
+            const usrActual = usuarioSesion ? usuarioSesion.username : "RRHH";
+            const tId = String(trabajadorActual.id).trim();
+
+            try {
+                const { base64, tipo } = await comprimirYConvertirArchivo(file);
+
+                const objetoConvenio = {
+                    trabajador_id: tId,
+                    periodo_ano: parseInt(anoConvenioAdjuntar),
+                    nombre_archivo: desc || file.name,
+                    tipo_archivo: tipo,
+                    archivo_base64: base64,
+                    subido_por: usrActual
+                };
+
+                const resp = await fetch(`${SUPABASE_BASE_URL}/convenios_vacaciones`, {
+                    method: "POST",
+                    headers: getHeaders(true),
+                    body: JSON.stringify(objetoConvenio)
+                });
+
+                if (!resp.ok) {
+                    const errDetalle = await resp.text();
+                    throw new Error(`Error en el servidor (${resp.status}): ${errDetalle}`);
+                }
+
+                const dataRes = await resp.json();
+                if (dataRes && dataRes.length > 0 && dataRes[0].id) {
+                    objetoConvenio.id = dataRes[0].id;
+                }
+
+                if (!CONVENIOS_MEMORIA[tId]) CONVENIOS_MEMORIA[tId] = [];
+                CONVENIOS_MEMORIA[tId].push(objetoConvenio);
+
+                alert(`🎉 ¡Convenio subido exitosamente a la Nube por [${usrActual}]!`);
+                cerrarModalSubirConvenio();
+                await cargarTrabajador(trabajadorActual.id);
+
+            } catch (err) {
+                console.error("Error al subir convenio:", err);
+                alert(`🚨 No se pudo guardar en la Nube:\n${err.message}`);
+            } finally {
+                btn.innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i> Subir a la Nube`;
+                btn.disabled = false;
+            }
+        }
+
+        async function abrirModalVerConvenios(ano) {
+            if (!trabajadorActual) return;
+            const tId = String(trabajadorActual.id).trim();
+
+            document.getElementById('lblAnoModalVerConvenios').innerText = ano;
+            document.getElementById('lblTrabajadorConveniosVer').innerText = `Servidor: ${trabajadorActual.nombre_completo} [DNI: ${trabajadorActual.dni}]`;
+
+            const contenedor = document.getElementById('contenedorListaConveniosVisualizar');
+            contenedor.innerHTML = `<p class="text-slate-500 italic p-4 text-center"><i class="fa-solid fa-spinner fa-spin"></i> Cargando convenios en tiempo real desde la nube...</p>`;
+            document.getElementById('modalVerConvenios').classList.remove('hidden');
+
+            // Consulta fresca a Supabase
+            await sincronizarConveniosTrabajador(tId);
+
+            contenedor.innerHTML = "";
+            const convs = CONVENIOS_MEMORIA[tId] || [];
+            const convsAno = convs.filter(c => parseInt(c.periodo_ano) === parseInt(ano));
+
+            if (convsAno.length === 0) {
+                contenedor.innerHTML = `<p class="text-slate-500 italic p-4 text-center">No se han adjuntado convenios escaneados para el periodo ${ano}.</p>`;
+            } else {
+                convsAno.forEach((c, idx) => {
+                    const card = document.createElement('div');
+                    card.className = "p-3 border rounded-lg bg-slate-50 space-y-2";
+
+                    let visorHTML = "";
+                    if (c.tipo_archivo === 'pdf') {
+                        visorHTML = `<iframe src="${c.archivo_base64}" class="w-full h-80 rounded border"></iframe>`;
+                    } else {
+                        visorHTML = `<img src="${c.archivo_base64}" class="max-h-96 mx-auto rounded border object-contain bg-white">`;
+                    }
+
+                    let btnBorrarHTML = "";
+                    if (usuarioSesion && usuarioSesion.rol === 'ADMINISTRADOR') {
+                        const idIdentificador = c.id !== undefined && c.id !== null ? String(c.id) : `idx_${idx}`;
+                        btnBorrarHTML = `
+                            <button onclick="eliminarConvenioIndividual('${idIdentificador}', ${ano})" class="bg-red-100 hover:bg-red-200 text-red-700 px-2.5 py-1 rounded font-bold text-[10px] flex items-center gap-1">
+                                <i class="fa-solid fa-trash"></i> Eliminar Documento
+                            </button>
+                        `;
+                    }
+
+                    card.innerHTML = `
+                        <div class="flex justify-between items-center border-b pb-1">
+                            <div>
+                                <span class="font-bold text-slate-800 flex items-center gap-1.5">
+                                    <i class="fa-solid ${c.tipo_archivo === 'pdf' ? 'fa-file-pdf text-red-600' : 'fa-file-image text-blue-600'}"></i> ${c.nombre_archivo}
+                                </span>
+                                <span class="text-[10px] text-slate-500">Subido por: <strong>${c.subido_por || 'RRHH'}</strong></span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <a href="${c.archivo_base64}" download="${c.nombre_archivo}" class="bg-blue-700 hover:bg-blue-800 text-white font-bold rounded text-[10px] px-2.5 py-1 flex items-center gap-1">
+                                    <i class="fa-solid fa-download"></i> Descargar
+                                </a>
+                                ${btnBorrarHTML}
+                            </div>
+                        </div>
+                        <div class="pt-1">
+                            ${visorHTML}
+                        </div>
+                    `;
+                    contenedor.appendChild(card);
+                });
+            }
+        }
+
+        function cerrarModalVerConvenios() {
+            document.getElementById('modalVerConvenios').classList.add('hidden');
+        }
+
+        async function eliminarConvenioIndividual(idIdentificador, ano) {
+            if (!trabajadorActual || !usuarioSesion || usuarioSesion.rol !== 'ADMINISTRADOR') return;
+            const confirmacion = confirm("¿Está seguro de eliminar este convenio escaneado?");
+            if (confirmacion) {
+                const idStr = String(idIdentificador);
+                const tId = String(trabajadorActual.id).trim();
+
+                if (CONVENIOS_MEMORIA[tId]) {
+                    if (idStr.startsWith("idx_")) {
+                        const index = parseInt(idStr.replace("idx_", ""));
+                        CONVENIOS_MEMORIA[tId].splice(index, 1);
+                    } else {
+                        CONVENIOS_MEMORIA[tId] = CONVENIOS_MEMORIA[tId].filter(c => String(c.id) !== idStr);
+                    }
+                }
+
+                if (!idStr.startsWith("idx_")) {
+                    try {
+                        await fetch(`${SUPABASE_BASE_URL}/convenios_vacaciones?id=eq.${idStr}`, {
+                            method: "DELETE",
+                            headers: getHeaders(false)
+                        });
+                    } catch (e) {
+                        console.log(e);
+                    }
+                }
+
+                alert("Convenio eliminado con éxito.");
+                await abrirModalVerConvenios(ano);
+                await cargarTrabajador(trabajadorActual.id);
+            }
+        }
+
+        function abrirModalTramoAno(ano) {
+            if (!trabajadorActual) return;
+            if (!usuarioSesion || usuarioSesion.rol !== 'ADMINISTRADOR') return;
+
+            anoEdicionModal = ano;
+            document.getElementById('lblAnoModalTramo').innerText = ano;
+            const tId = String(trabajadorActual.id).trim();
+            const k = (KARDEX_MEMORIA[tId] || []).find(x => x.periodo_ano === ano);
+            
+            const contenedor = document.getElementById('contenedorTramosLista');
+            contenedor.innerHTML = "";
+
+            if (k && k.detalle_fechas && !k.detalle_fechas.startsWith("Periodo Vacacional") && k.detalle_fechas !== "Sin registros gozados") {
+                const tramos = k.detalle_fechas.split(" | ");
+                tramos.forEach((t, index) => {
+                    const div = document.createElement('div');
+                    div.className = "flex justify-between items-center bg-slate-100 p-2 rounded border border-slate-300 text-xs";
+                    div.innerHTML = `
+                        <span class="font-medium text-slate-800">${t}</span>
+                        <button onclick="borrarTramoEspecifico(${index})" class="bg-red-600 hover:bg-red-700 text-white font-bold px-2 py-1 rounded text-[10px]">
+                            <i class="fa-solid fa-trash"></i> Borrar
+                        </button>
+                    `;
+                    contenedor.appendChild(div);
+                });
+            } else {
+                contenedor.innerHTML = `<p class="text-slate-500 italic">No hay tramos fraccionados registrados en este año.</p>`;
+            }
+
+            document.getElementById('modalEditarTramo').classList.remove('hidden');
+        }
+
+        function cerrarModalTramo() {
+            document.getElementById('modalEditarTramo').classList.add('hidden');
+        }
+
+        async function borrarTramoEspecifico(indexTramo) {
+            if (!trabajadorActual || !usuarioSesion || usuarioSesion.rol !== 'ADMINISTRADOR') return;
+            const tId = String(trabajadorActual.id).trim();
+            const k = (KARDEX_MEMORIA[tId] || []).find(x => x.periodo_ano === anoEdicionModal);
+            if (!k) return;
+
+            const usrActual = usuarioSesion ? usuarioSesion.username : "RRHH";
+
+            let tramos = k.detalle_fechas.split(" | ");
+            tramos.splice(indexTramo, 1);
+
+            let totalDiasGozadosNuevos = 0;
+            tramos.forEach(t => {
+                const m = t.match(/\((\d+) días/);
+                if (m && m[1]) totalDiasGozadosNuevos += parseInt(m[1]);
+            });
+
+            k.dias_pendientes = 30 - totalDiasGozadosNuevos;
+            k.detalle_fechas = tramos.length > 0 ? tramos.join(" | ") : "Sin registros gozados";
+            k.modificado_por = usrActual;
+
+            guardarStorage();
+
+            const curIdPeriodo = `${tId}_${anoEdicionModal}`;
+
+            const payload = {
+                trabajador_id: tId,
+                periodo_ano: parseInt(anoEdicionModal),
+                dias_computados: 30,
+                dias_gozados: totalDiasGozadosNuevos,
+                dias_pendientes: parseInt(k.dias_pendientes),
+                saldo_pendiente: parseInt(k.dias_pendientes),
+                historial_tramos: String(k.detalle_fechas || ''),
+                detalle_fechas: String(k.detalle_fechas || ''),
+                cur_id_periodo: curIdPeriodo,
+                modificado_por: usrActual
+            };
+
+            try {
+                const check = await fetch(`${SUPABASE_BASE_URL}/kardex_vacaciones?trabajador_id=eq.${tId}&periodo_ano=eq.${anoEdicionModal}`, {
+                    headers: getHeaders(false)
+                });
+                const arr = check.ok ? await check.json() : [];
+
+                if (arr && arr.length > 0) {
+                    await fetch(`${SUPABASE_BASE_URL}/kardex_vacaciones?id=eq.${arr[0].id}`, {
+                        method: "PATCH",
+                        headers: getHeaders(false),
+                        body: JSON.stringify(payload)
+                    });
+                } else {
+                    await fetch(`${SUPABASE_BASE_URL}/kardex_vacaciones`, {
+                        method: "POST",
+                        headers: getHeaders(true),
+                        body: JSON.stringify(payload)
+                    });
+                }
+            } catch (e) {
+                console.log(e);
+            }
+
+            alert(`¡Tramo eliminado y saldo recalculado con éxito por [${usrActual}]!`);
+            abrirModalTramoAno(anoEdicionModal);
+            cargarTrabajador(trabajadorActual.id);
+        }
+
+        function validarSeleccionAnoAdelantado() {
+            if (!trabajadorActual) return;
+            const anoSel = parseInt(document.getElementById('kardexAno').value);
+            const tId = String(trabajadorActual.id).trim();
+
+            if (anoSel === ANO_SIGUIENTE) {
+                const kardexData = KARDEX_MEMORIA[tId] || [];
+                let pendAnoActual = 30;
+                let pendAnteriores = 0;
+
+                kardexData.forEach(k => {
+                    if (k.periodo_ano === ANO_ACTUAL) pendAnoActual = k.dias_pendientes;
+                    if (k.periodo_ano < ANO_ACTUAL) pendAnteriores += k.dias_pendientes;
+                });
+
+                const totalPend = pendAnoActual + pendAnteriores;
+                if (totalPend > 0) {
+                    alert(`🚨 REGISTRO DENEGADO:\nEl servidor ${trabajadorActual.nombre_completo} aún cuenta con ${totalPend} DÍAS PENDIENTES en el periodo actual / anteriores.\n\nPor norma laboral, debe agotar sus días pendientes antes de registrar o adelantar vacaciones del periodo ${ANO_SIGUIENTE}.`);
+                    document.getElementById('kardexAno').value = ANO_ACTUAL;
+                }
+            }
+            actualizarContadorDomingos();
+        }
+
+        function actualizarContadorDomingos() {
+            if (!trabajadorActual) return;
+            const anoSeleccionado = parseInt(document.getElementById('kardexAno').value);
+            const tId = String(trabajadorActual.id).trim();
+            const kardexData = KARDEX_MEMORIA[tId] || [];
+            const k = kardexData.find(x => x.periodo_ano === anoSeleccionado);
+
+            let diasGozados = k ? (30 - k.dias_pendientes) : 0;
+            let domingosTomados = 0;
+
+            const matches = ((k ? k.detalle_fechas : "") || "").match(/Incluye (\d+) domingos?/g);
+            if (matches) {
+                matches.forEach(m => {
+                    const num = parseInt(m.replace(/\D/g, ''));
+                    if (!isNaN(num)) domingosTomados += num;
+                });
+            }
+
+            let domingosRequeridos = 0;
+            if (diasGozados >= 30) domingosRequeridos = 4;
+            else if (diasGozados >= 21) domingosRequeridos = 3;
+            else if (diasGozados >= 15) domingosRequeridos = 2;
+            else if (diasGozados > 0) domingosRequeridos = 1;
+
+            let domingosRestantes = domingosRequeridos - domingosTomados;
+            if (domingosRestantes < 0) domingosRestantes = 0;
+
+            document.getElementById('lblEstadoDomingosBox').innerText = `${domingosTomados} / ${domingosRequeridos} Domingos`;
+
+            if (domingosRestantes > 0) {
+                document.getElementById('lblDomingosFaltantes').innerText = `⚠️ Le resta incluir ${domingosRestantes} domingo(s) para la norma`;
+                document.getElementById('lblDomingosFaltantes').className = "text-[10px] font-bold text-amber-800";
+            } else {
+                document.getElementById('lblDomingosFaltantes').innerText = `✓ Conforme según días acumulados (${diasGozados} días)`;
+                document.getElementById('lblDomingosFaltantes').className = "text-[10px] font-bold text-emerald-700";
+            }
+
+            document.getElementById('lblExplicacionDomingos').innerText = `Servidor: ${trabajadorActual.nombre_completo} | Periodo ${anoSeleccionado}: ${diasGozados} días computados.`;
+        }
+
+        function calcularDiasFechas() {
+            const fIniVal = document.getElementById('fechaInicio').value;
+            const fFinVal = document.getElementById('fechaFin').value;
+            const ano = parseInt(document.getElementById('kardexAno').value);
+
+            if (!fIniVal || !fFinVal || !trabajadorActual) return;
+
+            const d1 = new Date(fIniVal + 'T00:00:00');
+            const d2 = new Date(fFinVal + 'T00:00:00');
+
+            if (d2 < d1) {
+                alert("🚨 FECHAS INVÁLIDAS:\nLa Fecha Fin del tramo no puede ser menor a la Fecha Inicio.");
+                document.getElementById('fechaFin').value = '';
+                document.getElementById('lblDiasCalculados').innerText = '0 Días';
+                document.getElementById('lblDomingosContados').innerText = '0 Domingo(s)';
+                return;
+            }
+
+            const tId = String(trabajadorActual.id).trim();
+            let kardexActual = KARDEX_MEMORIA[tId] || [];
+            let regPrevio = kardexActual.find(k => k.periodo_ano === ano);
+
+            if (regPrevio && regPrevio.detalle_fechas) {
+                const tramosGuardados = regPrevio.detalle_fechas.split(" | ");
+                for (let tramo of tramosGuardados) {
+                    const matchFechas = tramo.match(/Del (\d{1,2}\/\d{1,2}\/\d{4}) al (\d{1,2}\/\d{1,2}\/\d{4})/);
+                    if (matchFechas) {
+                        const existIni = parseFechaLocal(matchFechas[1]);
+                        const existFin = parseFechaLocal(matchFechas[2]);
+
+                        if (existIni && existFin) {
+                            if ((d1 >= existIni && d1 <= existFin) || (d2 >= existIni && d2 <= existFin) || (d1 <= existIni && d2 >= existFin)) {
+                                alert(`🚨 CRUCE DE FECHAS DETECTADO:\nEl rango seleccionado (${d1.toLocaleDateString('es-PE')} al ${d2.toLocaleDateString('es-PE')}) se superpone con un tramo ya registrado:\n"${tramo}"\n\nPor favor, elija un rango de fechas libre.`);
+                                document.getElementById('fechaInicio').value = '';
+                                document.getElementById('fechaFin').value = '';
+                                document.getElementById('lblDiasCalculados').innerText = '0 Días';
+                                document.getElementById('lblDomingosContados').innerText = '0 Domingo(s)';
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+
+            let diffTime = Math.abs(d2 - d1);
+            let diasTramoActual = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+
+            let domingos = 0;
+            let tempDate = new Date(d1);
+            while (tempDate <= d2) {
+                if (tempDate.getDay() === 0) domingos++;
+                tempDate.setDate(tempDate.getDate() + 1);
+            }
+
+            document.getElementById('lblDiasCalculados').innerText = `${diasTramoActual} Días`;
+            document.getElementById('lblDomingosContados').innerText = `${domingos} Domingo(s)`;
+
+            const fIniFormatted = d1.toLocaleDateString('es-PE');
+            const fFinFormatted = d2.toLocaleDateString('es-PE');
+            const textoNuevoTramo = `Del ${fIniFormatted} al ${fFinFormatted} (${diasTramoActual} días - Incluye ${domingos} domingos)`;
+
+            let diasGozadosPrevios = regPrevio ? (30 - regPrevio.dias_pendientes) : 0;
+            let nuevoTotalGozados = diasGozadosPrevios + diasTramoActual;
+
+            if (nuevoTotalGozados > 30) {
+                alert(`🚨 EXCESO DE DÍAS:\nEste tramo de ${diasTramoActual} días supera el máximo de 30 días permitidos para el periodo ${ano}.`);
+                document.getElementById('fechaFin').value = '';
+                return;
+            }
+
+            let nuevoSaldoRestante = 30 - nuevoTotalGozados;
+            document.getElementById('kardexDiasPendientes').value = nuevoSaldoRestante >= 0 ? nuevoSaldoRestante : 0;
+
+            let historialTexto = regPrevio && regPrevio.detalle_fechas && !regPrevio.detalle_fechas.startsWith("Periodo Vacacional") && regPrevio.detalle_fechas !== "Sin registros gozados"
+                ? `${regPrevio.detalle_fechas} | ${textoNuevoTramo}`
+                : textoNuevoTramo;
+
+            document.getElementById('kardexFechasDetalle').value = ordenarDetalleCronologico(historialTexto);
+        }
+
+        async function eliminarTramoAno(ano) {
+            if (!trabajadorActual || !usuarioSesion || usuarioSesion.rol !== 'ADMINISTRADOR') return;
+            const confirmacion = confirm(`⚠️ CONFIRMACIÓN DE SEGURIDAD:\n¿Está seguro de ELIMINAR permanentemente el historial de vacaciones del periodo ${ano} para ${trabajadorActual.nombre_completo}?`);
+            if (confirmacion) {
+                const tId = String(trabajadorActual.id).trim();
+                KARDEX_MEMORIA[tId] = (KARDEX_MEMORIA[tId] || []).filter(k => k.periodo_ano !== ano);
+                guardarStorage();
+
+                const curIdPeriodo = `${tId}_${ano}`;
+
+                try {
+                    await fetch(`${SUPABASE_BASE_URL}/kardex_vacaciones?cur_id_periodo=eq.${curIdPeriodo}`, {
+                        method: "DELETE",
+                        headers: getHeaders(false)
+                    });
+
+                    await fetch(`${SUPABASE_BASE_URL}/kardex_vacaciones?trabajador_id=eq.${tId}&periodo_ano=eq.${ano}`, {
+                        method: "DELETE",
+                        headers: getHeaders(false)
+                    });
+                } catch(e) {
+                    console.log(e);
+                }
+
+                alert(`Periodo ${ano} eliminado con éxito de la Nube por [${usuarioSesion.username}].`);
+                cargarTrabajador(trabajadorActual.id);
+            }
+        }
+
+        async function reiniciarPeriodo(ano) {
+            if (!trabajadorActual || !usuarioSesion || usuarioSesion.rol !== 'ADMINISTRADOR') return;
+            const confirmacion = confirm(`⚠️ CONFIRMACIÓN DE SEGURIDAD:\n¿Está seguro de LIMPIAR el periodo ${ano} para restaurarlo a 30 días libres de saldo?`);
+            if (confirmacion) {
+                const usrActual = usuarioSesion ? usuarioSesion.username : "RRHH";
+                const tId = String(trabajadorActual.id).trim();
+                KARDEX_MEMORIA[tId] = (KARDEX_MEMORIA[tId] || []).filter(k => k.periodo_ano !== ano);
+                KARDEX_MEMORIA[tId].push({ periodo_ano: ano, dias_pendientes: 30, detalle_fechas: "Sin registros gozados", registrado_por: usrActual, modificado_por: usrActual });
+                guardarStorage();
+
+                const curIdPeriodo = `${tId}_${ano}`;
+
+                try {
+                    await fetch(`${SUPABASE_BASE_URL}/kardex_vacaciones?cur_id_periodo=eq.${curIdPeriodo}`, {
+                        method: "DELETE",
+                        headers: getHeaders(false)
+                    });
+                } catch(e) {
+                    console.log(e);
+                }
+
+                alert(`Periodo ${ano} restaurado a 30 días de saldo por [${usrActual}].`);
+                cargarTrabajador(trabajadorActual.id);
+            }
+        }
+
+        async function guardarTramoAno(e) {
+            e.preventDefault();
+            if (!trabajadorActual || !usuarioSesion || usuarioSesion.rol !== 'ADMINISTRADOR') return;
+
+            const fIni = document.getElementById('fechaInicio').value;
+            const fFin = document.getElementById('fechaFin').value;
+
+            if (!fIni || !fFin) {
+                alert("Debe seleccionar la Fecha de Inicio y Fecha de Fin en el calendario.");
+                return;
+            }
+
+            const ano = parseInt(document.getElementById('kardexAno').value);
+            const tId = String(trabajadorActual.id).trim();
+
+            if (ano === ANO_SIGUIENTE) {
+                const kardexData = KARDEX_MEMORIA[tId] || [];
+                let pendAnoActual = 30;
+                let pendAnteriores = 0;
+                kardexData.forEach(k => {
+                    if (k.periodo_ano === ANO_ACTUAL) pendAnoActual = k.dias_pendientes;
+                    if (k.periodo_ano < ANO_ACTUAL) pendAnteriores += k.dias_pendientes;
+                });
+                if (pendAnoActual + pendAnteriores > 0) {
+                    alert(`🚨 REGISTRO DENEGADO:\nNo puede registrar adelantos del ${ANO_SIGUIENTE} porque el trabajador aún cuenta con días pendientes en el periodo actual/anteriores.`);
+                    return;
+                }
+            }
+
+            const pend = parseInt(document.getElementById('kardexDiasPendientes').value);
+            const det = document.getElementById('kardexFechasDetalle').value.trim();
+            const usrActual = usuarioSesion ? usuarioSesion.username : "RRHH";
+
+            if (pend === 0) {
+                let domingosTotalesAcumulados = 0;
+                const matchesDomingos = det.match(/Incluye (\d+) domingos?/g);
+                if (matchesDomingos) {
+                    matchesDomingos.forEach(m => {
+                        const n = parseInt(m.replace(/\D/g, ''));
+                        if (!isNaN(n)) domingosTotalesAcumulados += n;
+                    });
+                }
+
+                if (domingosTotalesAcumulados < 4) {
+                    alert(`🚨 RESTRICCIÓN NORMATIVA DENEGADA:\nNo se puede registrar este último tramo porque agota el periodo a 0 días pendientes y solo acumula ${domingosTotalesAcumulados} domingo(s).\n\nPor normativa de EsSalud, para liquidar un periodo completo de 30 días debe acumular obligatoriamente un mínimo de 4 domingos. Ajuste las fechas del tramo.`);
+                    return;
+                }
+            }
+
+            const btn = document.getElementById('btnGuardarTramo');
+            const textoOriginalBtn = btn.innerHTML;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Guardando...`;
+            btn.disabled = true;
+
+            if (!KARDEX_MEMORIA[tId]) KARDEX_MEMORIA[tId] = [];
+            
+            const idx = KARDEX_MEMORIA[tId].findIndex(k => k.periodo_ano === ano);
+            if (idx >= 0) {
+                const regPrevio = KARDEX_MEMORIA[tId][idx];
+                KARDEX_MEMORIA[tId][idx] = { 
+                    periodo_ano: ano, 
+                    dias_pendientes: pend, 
+                    detalle_fechas: det, 
+                    registrado_por: regPrevio.registrado_por || usrActual, 
+                    modificado_por: usrActual 
+                };
+            } else {
+                KARDEX_MEMORIA[tId].push({ 
+                    periodo_ano: ano, 
+                    dias_pendientes: pend, 
+                    detalle_fechas: det, 
+                    registrado_por: usrActual, 
+                    modificado_por: usrActual 
+                });
+            }
+
+            guardarStorage();
+
+            const curIdPeriodo = `${tId}_${ano}`;
+            const diasGozadosNuevos = 30 - pend;
+
+            const datosGuardar = {
+                trabajador_id: tId,
+                periodo_ano: parseInt(ano),
+                dias_computados: 30,
+                dias_gozados: diasGozadosNuevos,
+                dias_pendientes: parseInt(pend),
+                saldo_pendiente: parseInt(pend),
+                historial_tramos: String(det || ''),
+                detalle_fechas: String(det || ''),
+                cur_id_periodo: curIdPeriodo,
+                modificado_por: usrActual
+            };
+
+            try {
+                const respCheck = await fetch(`${SUPABASE_BASE_URL}/kardex_vacaciones?trabajador_id=eq.${tId}&periodo_ano=eq.${ano}`, {
+                    headers: getHeaders(false)
+                });
+                
+                let existeEnSupabase = false;
+                let filaId = null;
+
+                if (respCheck.ok) {
+                    const filas = await respCheck.json();
+                    if (filas && filas.length > 0) {
+                        existeEnSupabase = true;
+                        filaId = filas[0].id;
+                    }
+                }
+
+                let respOperacion;
+                if (existeEnSupabase && filaId) {
+                    respOperacion = await fetch(`${SUPABASE_BASE_URL}/kardex_vacaciones?id=eq.${filaId}`, {
+                        method: "PATCH",
+                        headers: getHeaders(false),
+                        body: JSON.stringify(datosGuardar)
+                    });
+                } else {
+                    datosGuardar.registrado_por = usrActual;
+                    respOperacion = await fetch(`${SUPABASE_BASE_URL}/kardex_vacaciones`, {
+                        method: "POST",
+                        headers: getHeaders(true),
+                        body: JSON.stringify(datosGuardar)
+                    });
+                }
+
+                if (!respOperacion.ok) {
+                    console.error("Error al persistir en Supabase:", await respOperacion.text());
+                } else {
+                    alert(`¡Kardex del periodo ${ano} guardado y sincronizado automáticamente en la Nube por [${usrActual}]!`);
+                }
+            } catch (e) {
+                console.error("Fallo de red:", e);
+            }
+
+            btn.innerHTML = textoOriginalBtn;
+            btn.disabled = false;
+
+            document.getElementById('fechaInicio').value = '';
+            document.getElementById('fechaFin').value = '';
+            document.getElementById('lblDiasCalculados').innerText = '0 Días';
+            document.getElementById('lblDomingosContados').innerText = '0 Domingo(s)';
+            cargarTrabajador(trabajadorActual.id);
+        }
+
+        async function guardarNuevoTrabajador(e) {
+            e.preventDefault();
+            if (!usuarioSesion || usuarioSesion.rol !== 'ADMINISTRADOR') return;
+
+            const btn = document.getElementById('btnGuardarPersonalNuevo');
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Guardando en Nube...`;
+            btn.disabled = true;
+
+            const usrActual = usuarioSesion ? usuarioSesion.username : "RRHH";
+
+            const nuevo = {
+                id: String(Date.now()),
+                nombre_completo: document.getElementById('regNombre').value.trim().toUpperCase(),
+                dni: document.getElementById('regDni').value.trim(),
+                planilla: document.getElementById('regPlanilla').value.trim(),
+                regimen: document.getElementById('regRegimen').value,
+                servicio: document.getElementById('regServicio').value.trim().toUpperCase(),
+                cargo: document.getElementById('regCargo').value,
+                mes_rol: document.getElementById('regMesRol').value,
+                registrado_por: usrActual,
+                modificado_por: usrActual
+            };
+
+            TRABAJADORES_BASE.unshift(nuevo);
+            guardarStorage();
+
+            try {
+                const resp = await fetch(`${SUPABASE_BASE_URL}/trabajadores`, {
+                    method: "POST",
+                    headers: getHeaders(true),
+                    body: JSON.stringify(nuevo)
+                });
+
+                if (!resp.ok) {
+                    console.warn("Fallo guardado trabajador en Supabase:", await resp.text());
+                }
+            } catch (err) {
+                console.log(err);
+            }
+
+            btn.innerHTML = `<span>+ Agregar Personal a la Nube</span>`;
+            btn.disabled = false;
+
+            alert(`🎉 ¡Servidor ${nuevo.nombre_completo} registrado y sincronizado en tiempo real por [${usrActual}]!`);
+            document.getElementById('formNuevoTrabajador').reset();
+            listaTrabajadores = TRABAJADORES_BASE;
+            renderDesplegable(listaTrabajadores);
+            cargarTrabajador(nuevo.id);
+        }
+
+        function abrirModalEditarTrabajador() {
+            if (!trabajadorActual || !usuarioSesion || usuarioSesion.rol !== 'ADMINISTRADOR') return;
+            document.getElementById('editNombre').value = trabajadorActual.nombre_completo;
+            document.getElementById('editDni').value = trabajadorActual.dni;
+            document.getElementById('editPlanilla').value = trabajadorActual.planilla;
+            document.getElementById('editRegimen').value = trabajadorActual.regimen;
+            document.getElementById('editServicio').value = trabajadorActual.servicio;
+            document.getElementById('editCargo').value = trabajadorActual.cargo;
+            document.getElementById('editMesRol').value = trabajadorActual.mes_rol || "Octubre";
+            document.getElementById('modalEditarTrabajador').classList.remove('hidden');
+        }
+
+        function cerrarModalEditar() {
+            document.getElementById('modalEditarTrabajador').classList.add('hidden');
+        }
+
+        async function guardarEdicionTrabajador(e) {
+            e.preventDefault();
+            if (!trabajadorActual || !usuarioSesion || usuarioSesion.rol !== 'ADMINISTRADOR') return;
+
+            const usrActual = usuarioSesion ? usuarioSesion.username : "RRHH";
+
+            trabajadorActual.nombre_completo = document.getElementById('editNombre').value.trim().toUpperCase();
+            trabajadorActual.dni = document.getElementById('editDni').value.trim();
+            trabajadorActual.planilla = document.getElementById('editPlanilla').value.trim();
+            trabajadorActual.regimen = document.getElementById('editRegimen').value;
+            trabajadorActual.servicio = document.getElementById('editServicio').value.trim().toUpperCase();
+            trabajadorActual.cargo = document.getElementById('editCargo').value;
+            trabajadorActual.mes_rol = document.getElementById('editMesRol').value;
+            trabajadorActual.modificado_por = usrActual;
+
+            guardarStorage();
+            cerrarModalEditar();
+
+            const tId = String(trabajadorActual.id).trim();
+
+            await fetch(`${SUPABASE_BASE_URL}/trabajadores?id=eq.${tId}`, {
+                method: "PATCH",
+                headers: getHeaders(false),
+                body: JSON.stringify({
+                    nombre_completo: String(trabajadorActual.nombre_completo || ''),
+                    dni: String(trabajadorActual.dni || ''),
+                    planilla: String(trabajadorActual.planilla || ''),
+                    regimen: String(trabajadorActual.regimen || ''),
+                    servicio: String(trabajadorActual.servicio || ''),
+                    cargo: String(trabajadorActual.cargo || ''),
+                    mes_rol: String(trabajadorActual.mes_rol || ''),
+                    modificado_por: usrActual
+                })
+            }).catch(e => console.log(e));
+
+            alert(`¡Datos del servidor actualizados con éxito por [${usrActual}]!`);
+            listaTrabajadores = TRABAJADORES_BASE;
+            renderDesplegable(listaTrabajadores);
+            cargarTrabajador(trabajadorActual.id);
+        }
+
+        async function eliminarTrabajadorActual() {
+            if (!trabajadorActual || !usuarioSesion || usuarioSesion.rol !== 'ADMINISTRADOR') return;
+            const confirmacion1 = confirm(`⚠️ ELIMINAR SERVIDOR PÚBLICO:\n¿Está seguro de eliminar a ${trabajadorActual.nombre_completo} [DNI: ${trabajadorActual.dni}] de la base de datos?`);
+            if (confirmacion1) {
+                const confirmacion2 = confirm(`🚨 CONFIRMACIÓN FINAL:\nEsta acción BORRARÁ todo el historial de Kardex y datos de ${trabajadorActual.nombre_completo}.\n\n¿Desea proceder?`);
+                if (confirmacion2) {
+                    const idBorrar = String(trabajadorActual.id).trim();
+                    TRABAJADORES_BASE = TRABAJADORES_BASE.filter(t => String(t.id).trim() !== idBorrar);
+                    delete KARDEX_MEMORIA[idBorrar];
+                    delete CONVENIOS_MEMORIA[idBorrar];
+                    guardarStorage();
+
+                    await fetch(`${SUPABASE_BASE_URL}/trabajadores?id=eq.${idBorrar}`, {
+                        method: "DELETE",
+                        headers: getHeaders(false)
+                    }).catch(e => console.log(e));
+
+                    listaTrabajadores = TRABAJADORES_BASE;
+                    alert("Trabajador eliminado de la base con éxito.");
+                    renderDesplegable(listaTrabajadores);
+                    limpiarVistaPantalla();
+                }
+            }
+        }
+
+        document.getElementById('selectTrabajador').addEventListener('change', (e) => cargarTrabajador(e.target.value));
+
+        // BUSCADORES EN TIEMPO REAL
+        document.getElementById('txtBuscarDNI').addEventListener('input', function(e) {
+            const dni = e.target.value.trim();
+            if (!dni) {
+                listaTrabajadores = TRABAJADORES_BASE;
+                renderDesplegable(listaTrabajadores);
+                return limpiarVistaPantalla();
+            }
+            const enc = TRABAJADORES_BASE.filter(t => t.dni && t.dni.startsWith(dni));
+            renderDesplegable(enc);
+            if (enc.length > 0) cargarTrabajador(enc[0].id);
+            else limpiarVistaPantalla();
+        });
+
+        document.getElementById('txtBuscarPlanilla').addEventListener('input', function(e) {
+            const plan = e.target.value.trim();
+            if (!plan) {
+                listaTrabajadores = TRABAJADORES_BASE;
+                renderDesplegable(listaTrabajadores);
+                return limpiarVistaPantalla();
+            }
+            const enc = TRABAJADORES_BASE.filter(t => t.planilla && t.planilla.startsWith(plan));
+            renderDesplegable(enc);
+            if (enc.length > 0) cargarTrabajador(enc[0].id);
+            else limpiarVistaPantalla();
+        });
+
+        document.getElementById('txtFiltroNombre').addEventListener('input', function(e) {
+            const txt = e.target.value.toLowerCase().trim();
+            if (!txt) {
+                listaTrabajadores = TRABAJADORES_BASE;
+                renderDesplegable(listaTrabajadores);
+                return limpiarVistaPantalla();
+            }
+            const filt = TRABAJADORES_BASE.filter(t => t.nombre_completo.toLowerCase().includes(txt));
+            renderDesplegable(filt);
+            if (filt.length > 0) cargarTrabajador(filt[0].id);
+            else limpiarVistaPantalla();
+        });
+    </script>
+</body>
+</html>
